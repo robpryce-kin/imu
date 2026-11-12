@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angular Kinematics Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one working column. Load file, check chart, drag a window, read the table. */
+:root {
+  --bg: #f1f4f6;
+  --surface: #ffffff;
+  --ink: #14202b;
+  --muted: #566574;
+  --line: #d5dce2;
+  --accent: #0b6e79;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(11, 110, 121, 0.13);
+  --sx: #c8372d;
+  --sy: #1f8a52;
+  --sz: #2b62cf;
+  --sr: #14202b;
+  --cur: #c26a12;
+  --warn-bg: #fff3d6;
+  --warn-ink: #6b4500;
+  --grid: #e3e8ec;
+  --f-display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e161c;
+    --surface: #152028;
+    --ink: #e6edf2;
+    --muted: #94a5b3;
+    --line: #2a3a46;
+    --accent: #4cc2cf;
+    --accent-ink: #08262b;
+    --accent-soft: rgba(76, 194, 207, 0.2);
+    --sx: #ff7a6e;
+    --sy: #5fd08e;
+    --sz: #7aa2ff;
+    --sr: #e6edf2;
+    --cur: #f2a65a;
+    --warn-bg: #3a2e12;
+    --warn-ink: #f2d38a;
+    --grid: #22303b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e161c;
+  --surface: #152028;
+  --ink: #e6edf2;
+  --muted: #94a5b3;
+  --line: #2a3a46;
+  --accent: #4cc2cf;
+  --accent-ink: #08262b;
+  --accent-soft: rgba(76, 194, 207, 0.2);
+  --sx: #ff7a6e;
+  --sy: #5fd08e;
+  --sz: #7aa2ff;
+  --sr: #e6edf2;
+  --cur: #f2a65a;
+  --warn-bg: #3a2e12;
+  --warn-ink: #f2d38a;
+  --grid: #22303b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: 28px; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 600; font-size: 17px; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 62ch; margin-top: 4px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+button, .btn {
+  font: inherit; font-weight: 500; cursor: pointer;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px;
+}
+button:hover, .btn:hover { border-color: var(--accent); }
+button.primary, .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, canvas:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+input[type="number"], select {
+  font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0;
+}
+input[type="number"] { width: 104px; font-family: var(--f-mono); }
+input[type="text"] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; width: 200px; }
+.hint { color: var(--muted); font-size: 12px; max-width: 46ch; }
+.mini { position: relative; height: 200px; width: 100%; }
+.mini canvas { cursor: default; }
+.btn.file { display: inline-block; }
+[hidden] { display: none !important; }
+label.field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
+label.field select { max-width: 100%; }
+.drop {
+  border: 1.5px dashed var(--line); border-radius: 8px; padding: 14px;
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+}
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.pill { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); }
+.notes { display: flex; flex-direction: column; gap: 6px; }
+.note { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+.err { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 10px; font-weight: 500; }
+details { border-top: 1px solid var(--line); padding-top: 10px; }
+details.acc { border-top: 0; padding-top: 0; }
+details.acc > summary { font-family: var(--f-display); font-weight: 600; font-size: 17px; }
+.acc-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+details summary { cursor: pointer; font-weight: 600; }
+.grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.scroll { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: 0.03em; }
+td { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+td:first-child { font-family: var(--f-body); font-weight: 600; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; background: var(--c); }
+table.preview td, table.preview th { font-size: 12px; padding: 4px 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px 3px 9px; cursor: pointer; font-weight: 500; }
+.chip input { accent-color: var(--c); margin: 0; }
+.chip .sw { margin: 0; }
+.chart-wrap { position: relative; height: 340px; width: 100%; }
+.fftbox { display: flex; flex-wrap: wrap; gap: 12px; }
+.fftbox > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; min-width: 190px; background: var(--bg); }
+.fftbox .fl { display: block; font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
+.fftbox .fv { display: block; font-family: var(--f-mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stab { position: relative; width: 100%; max-width: 500px; aspect-ratio: 1 / 1; margin: 0 auto; }
+.ovlist { display: flex; flex-direction: column; gap: 6px; }
+.ovrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+.ovrow input[type="text"] { width: 170px; }
+.ovrow .meta { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
+.ovrow button { padding: 3px 9px; }
+canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: crosshair; }
+.readout { min-height: 22px; overflow-wrap: anywhere; font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg label { padding: 6px 11px; cursor: pointer; font-weight: 500; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--accent); color: var(--accent-ink); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.formulas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 20px; margin-top: 10px; }
+.formulas div { min-width: 0; }
+.formulas b { display: block; }
+.formulas .mono { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+#copybox { display: none; flex-direction: column; gap: 6px; }
+#copybox textarea { width: 100%; height: 110px; font-family: var(--f-mono); font-size: 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+#toast { min-height: 20px; font-size: 13px; color: var(--accent); font-weight: 500; }
+@media (max-width: 520px) {
+  h1 { font-size: 24px; }
+  .chart-wrap { height: 280px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+@media (max-width: 640px) { .readout { min-height: 40px; } }
+
+:root{--c1:var(--muted);--c2:var(--accent);--c3:var(--cur);--sel:var(--accent-soft);--mut:var(--muted)}
+.warn{color:var(--cur);font-weight:500}
+.mini{position:relative;width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Angular Kinematics Analysis</h1>
+    <p class="lede">Load a joint angle exported from Tracker, select a window, filter the angle, then work out angular velocity and acceleration, repetitions and cadence.</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-load">
+    <h2 id="h-load">1. Load your data</h2>
+    <div class="drop" id="drop">
+      <label class="btn primary" for="file">Choose file</label>
+      <input type="file" id="file" accept=".txt,.csv,.tsv,.dat,text/*" hidden>
+      <span class="muted small">or drop a Tracker .txt / .csv file here</span>
+    </div>
+    <p class="small muted">Export from Tracker as a tab-delimited text file with the time and angle columns included. The columns are picked for you; change them below if needed.</p>
+    <div class="grid-fields">
+      <label class="field">Time column <select id="tcol"></select></label>
+      <label class="field">Angle column <select id="ycol"></select></label>
+      <label class="field">Tracker's &omega; column (optional) <select id="wcol"></select></label>
+    </div>
+    <div class="row"><p id="info" class="small" aria-live="polite"></p></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-graph">
+    <h2 id="h-graph">2. Select a Window and Filter the Angle</h2>
+    <div class="row">
+      <div class="chips" role="group" aria-label="Lines to show">
+        <label class="chip" style="--c: var(--muted)"><input type="checkbox" id="sh1raw" checked><span class="sw"></span>Raw angle</label>
+        <label class="chip" style="--c: var(--accent)"><input type="checkbox" id="sh1filt" checked><span class="sw"></span>Filtered angle</label>
+      </div>
+    </div>
+    <p class="small muted" style="max-width:70ch"><b>Select a window:</b> drag across the graph to choose the movement, and leave out the still frames at the start and end. Move your cursor over the graph (or touch it) to read the time and angle at that point.</p>
+    <div class="chart-wrap" id="chart-wrap"><canvas id="c1" tabindex="0" role="img" aria-label="Joint angle against time. Drag to select a time window."></canvas></div>
+    <div class="readout" id="r1">The time and values at your cursor appear here.</div>
+    <div class="row">
+      <label class="field">Window start (s)<input type="number" id="t0" step="0.01" min="0"></label>
+      <label class="field">Window end (s)<input type="number" id="t1" step="0.01" min="0"></label>
+      <button type="button" id="zoom">Zoom to window</button>
+      <button type="button" id="whole">Show whole trial</button>
+    </div>
+    <div class="row">
+      <label class="field">Filter
+        <select id="ftype"><option value="none">No filter</option><option value="lp" selected>Low-pass (2nd order Butterworth)</option></select>
+      </label>
+      <label class="field">Cutoff frequency (Hz)
+        <input type="number" id="fc" value="1" min="0.1" step="0.1" style="width:100px">
+      </label>
+      <span class="small muted" id="fnote"></span>
+    </div>
+    <p class="small muted" style="max-width:70ch">Tracker's angle has small errors from every click and every frame. A <b>low-pass</b> filter keeps movement below the cutoff frequency and removes everything above it. This one runs forward and backward through the data, so it does not shift the curve in time. Everything below this point uses the filtered angle.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-res">
+    <h2 id="h-res">3. Basic Outcomes for the Selected Window</h2>
+    <div class="row"><label class="row small muted" style="gap:6px"><input type="checkbox" id="cmpRaw">Also show the unfiltered (raw) values</label></div>
+    <div class="scroll">
+      <table aria-live="polite" id="basic"></table>
+    </div>
+    <details>
+      <summary>How these numbers are calculated</summary>
+      <div class="formulas">
+        <div><b>Min, Max and Range</b><span class="mono">smallest and largest sample in the window; range = max &minus; min (for the angle, this is the range of motion)</span></div>
+        <div><b>Mean and RMS</b><span class="mono">mean = sum &divide; number of samples; RMS = &radic;(sum of squares &divide; number of samples)</span></div>
+        <div><b>Standard deviation</b><span class="mono">how far the samples spread around the mean</span></div>
+        <div><b>Largest |value|</b><span class="mono">the largest size, ignoring the sign (the biggest speed or acceleration in either direction)</span></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-rate">
+    <details class="acc">
+    <summary id="h-rate">4. Rate of Change: Velocity and Acceleration</summary>
+    <div class="acc-body">
+    <p class="small muted" style="max-width:70ch">Angular velocity &omega; is the rate of change of angle, and angular acceleration &alpha; is the rate of change of &omega;. Each is worked out from differences between frames, which makes any noise much bigger. Compare the rate of change of the <b>raw</b> angle with the rate of change of the <b>filtered</b> angle.</p>
+    <div class="chips" role="group" aria-label="Lines to show">
+      <label class="chip" style="--c: var(--muted)"><input type="checkbox" id="shRawD" checked><span class="sw"></span>From raw angle</label>
+      <label class="chip" style="--c: var(--accent)"><input type="checkbox" id="shFiltD" checked><span class="sw"></span>From filtered angle</label>
+      <label class="chip" style="--c: var(--cur)"><input type="checkbox" id="showTW" checked><span class="sw"></span>Tracker's own &omega; (if loaded)</label>
+    </div>
+    <div class="mini" style="height:240px"><canvas id="c2" role="img" aria-label="Angular velocity against time for the selected window"></canvas></div>
+    <div class="readout" id="r2"></div>
+    <div class="mini" style="height:240px"><canvas id="c3" role="img" aria-label="Angular acceleration against time for the selected window"></canvas></div>
+    <div class="readout" id="r3"></div>
+    <p class="small" id="rsum"></p>
+    </div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-pk">
+    <details class="acc">
+    <summary id="h-pk">5. Finding Multiple Peaks</summary>
+    <div class="acc-body">
+    <p class="small muted">Each repetition of a movement makes one peak (highest angle) or one valley (lowest angle). Choose which to find, then set a threshold: only points beyond it count.</p>
+    <div class="grid-fields">
+      <label class="field">Find
+        <select id="ptype"><option value="min">Valleys (lowest points)</option><option value="max">Peaks (highest points)</option></select>
+      </label>
+      <label class="field">Only count points beyond (&deg;)
+        <input type="number" id="thr" step="1">
+      </label>
+      <label class="field">Minimum time between (s)
+        <input type="number" id="msep" step="0.1" min="0.1" value="1">
+      </label>
+    </div>
+    <div class="row"><button type="button" id="suggest">Suggest a threshold</button></div>
+    <div class="mini" style="height:240px"><canvas id="c4" role="img" aria-label="Filtered angle against time with the peaks or valleys marked"></canvas></div>
+    <div class="readout" id="r4"></div>
+    <p class="small" id="psum"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>#</th><th>Time (s)</th><th>Angle (&deg;)</th><th>Time since previous (s)</th><th>Per minute</th></tr></thead>
+        <tbody id="pk-body"></tbody>
+      </table>
+    </div>
+    </div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-fft">
+    <details class="acc">
+    <summary id="h-fft">6. Frequency (FFT)</summary>
+    <div class="acc-body">
+    <p class="small muted">Shows the frequency content of the filtered angle using a fast Fourier transform (FFT). For a repeating movement, the biggest peak is how many repetitions you do per second.</p>
+    <div class="grid-fields">
+      <label class="field">Show up to (Hz)
+        <input type="number" id="fmax" value="2" min="0.2" step="0.1">
+      </label>
+    </div>
+    <div class="mini"><canvas id="c5" role="img" aria-label="Frequency spectrum of the selected window"></canvas></div>
+    <div class="readout" id="r5"></div>
+    <div class="fftbox" aria-live="polite">
+      <div><span class="fl">Peak frequency</span><span class="fv" id="fpeak">–</span></div>
+      <div><span class="fl">Cadence (repetitions per minute)</span><span class="fv" id="fcad">–</span></div>
+      <div><span class="fl">Time per repetition</span><span class="fv" id="fper">–</span></div>
+    </div>
+    <p class="hint" id="fsum" style="max-width:none"></p>
+    <p class="hint" style="max-width:none">The average angle is removed before the FFT.</p>
+    </div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-exp">
+    <details class="acc">
+    <summary id="h-exp">7. Export</summary>
+    <div class="acc-body">
+    <p class="small muted">Save any of the data series (for example to use in Excel). The time column is always included.</p>
+    <div class="chips" role="group" aria-label="Series to export">
+      <label class="chip" style="--c: var(--muted)"><input type="checkbox" id="x_raw"><span class="sw"></span>Raw angle (&deg;)</label>
+      <label class="chip" style="--c: var(--accent)"><input type="checkbox" id="x_filt" checked><span class="sw"></span>Filtered angle (&deg;)</label>
+      <label class="chip" style="--c: var(--sz)"><input type="checkbox" id="x_wf" checked><span class="sw"></span>Velocity from filtered angle (&deg;/s)</label>
+      <label class="chip" style="--c: var(--sy)"><input type="checkbox" id="x_af" checked><span class="sw"></span>Acceleration from filtered angle (&deg;/s&sup2;)</label>
+    </div>
+    <div class="chips" role="group" aria-label="More series to export">
+      <label class="chip" style="--c: var(--sz)"><input type="checkbox" id="x_wr"><span class="sw"></span>Velocity from raw angle (&deg;/s)</label>
+      <label class="chip" style="--c: var(--sy)"><input type="checkbox" id="x_ar"><span class="sw"></span>Acceleration from raw angle (&deg;/s&sup2;)</label>
+    </div>
+    <div class="row">
+      <span class="small muted">Export</span>
+      <div class="seg" role="radiogroup" aria-label="Rows to export">
+        <label><input type="radio" name="xs" id="x_win" checked>Selected window</label>
+        <label><input type="radio" name="xs" id="x_all">Whole trial</label>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="primary" id="dl">Download (.csv)</button>
+      <button type="button" id="cp">Copy to paste into Excel</button>
+    </div>
+    <div id="toast" aria-live="polite"></div>
+    <div id="copybox">
+      <p class="small muted">Your browser blocked automatic copying. The text is selected below. Press Ctrl+C (Cmd+C on a Mac), then paste it into Excel.</p>
+      <textarea id="copytext" readonly></textarea>
+    </div>
+    </div>
+    </details>
+  </section>
+  <p class="small muted">Everything is calculated in your browser. Nothing is uploaded.</p>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const S={t:[],cols:[],names:[],raw:[],filt:[],w0:null,w1:null,i0:0,i1:0,view:null,peaks:[],fs:30,dt:1/30};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- parsing ---------- */
+function parse(text){
+  const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim()!==''&&!l.trim().startsWith('#'));
+  const delim=lines.some(l=>l.includes('\t'))?'\t':(lines.some(l=>l.includes(';'))?';':',');
+  const cells=lines.map(l=>l.split(delim).map(s=>s.trim()));
+  let h=cells.findIndex(r=>r[0]==='t'||/^(t|time)/i.test(r[0]));
+  if(h<0)h=cells.findIndex(r=>r.some(c=>c!==''));
+  const head=cells[h];let group=h>0?cells[h-1]:[];
+  const names=head.map((c,i)=>{let g=(group[i]||'').trim(),k=i;while(!g&&k>0&&group.length){k--;g=(group[k]||'').trim();break}return (g&&c!=='t'?g+': ':'')+c});
+  const rows=[];
+  for(let i=h+1;i<cells.length;i++){
+    const r=cells[i];if(!r.length||isNaN(parseFloat(r[0].replace(',','.'))))continue;
+    rows.push(head.map((_,j)=>{let v=(r[j]||'').replace(',','.');return v===''?NaN:parseFloat(v)}));
+  }
+  return {names:names.map((n,i)=>n||('column '+(i+1))),rows};
+}
+function loadParsed(p,label){
+  if(p.rows.length<10){$('info').textContent='Could not find numbers in that file. Export from Tracker as a text file with the angle column ticked.';return}
+  S.names=p.names;S.cols=p.names.map((_,j)=>p.rows.map(r=>r[j]));
+  for(const id of ['tcol','ycol','wcol']){$(id).innerHTML=(id==='wcol'?'<option value="-1">none</option>':'')+p.names.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}
+  $('tcol').value=0;
+  let y=p.names.findIndex(n=>/[θθ]/.test(n)&&!/rot/.test(n));if(y<0)y=Math.min(1,p.names.length-1);
+  $('ycol').value=y;
+  const w=p.names.findIndex(n=>/[ωω]/.test(n));$('wcol').value=w;
+  setData(label);
+}
+function setData(label){
+  const t=S.cols[+$('tcol').value],y=S.cols[+$('ycol').value];
+  const idx=[];for(let i=0;i<t.length;i++)if(isFinite(t[i])&&isFinite(y[i]))idx.push(i);
+  S.t=idx.map(i=>t[i]);S.raw=idx.map(i=>y[i]);
+  const wc=+$('wcol').value;S.tw=wc>=0?idx.map(i=>S.cols[wc][i]):null;
+  const d=[];for(let i=1;i<S.t.length;i++)d.push(S.t[i]-S.t[i-1]);d.sort((a,b)=>a-b);
+  S.dt=(S.t[S.t.length-1]-S.t[0])/(S.t.length-1);S.fs=1/S.dt;
+  const bad=d.filter(x=>Math.abs(x-S.dt)>0.3*S.dt).length;
+  $('info').innerHTML=`${label?label+': ':''}${S.t.length} samples, ${S.fs.toFixed(1)} frames per second, ${(S.t[S.t.length-1]-S.t[0]).toFixed(2)} s.`+(bad?` <span class="warn">${bad} gaps in the time column are not the same size as the others. Check your frame rate.</span>`:'');
+  S.w0=S.t[0];S.w1=S.t[S.t.length-1];S.view=[S.w0,S.w1];
+  $('t0').value=S.w0.toFixed(2);$('t1').value=S.w1.toFixed(2);
+  $('thr').value='';$('fmax').value=2;
+  update(true);
+}
+
+/* ---------- DSP ---------- */
+function biquad(x,fc,fs){
+  const wc=Math.tan(Math.PI*fc/fs),k=Math.SQRT2,n=1/(1+k*wc+wc*wc);
+  const b0=wc*wc*n,b1=2*b0,b2=b0,a1=2*(wc*wc-1)*n,a2=(1-k*wc+wc*wc)*n;
+  const y=new Array(x.length);let x1=x[0],x2=x[0],y1=x[0],y2=x[0];
+  for(let i=0;i<x.length;i++){const v=b0*x[i]+b1*x1+b2*x2-a1*y1-a2*y2;y[i]=v;x2=x1;x1=x[i];y2=y1;y1=v}
+  return y;
+}
+function filtfilt(x,fc,fs){
+  const n=x.length,p=Math.min(n-1,Math.max(30,Math.round(3*fs/fc)));
+  const e=[];for(let i=p;i>=1;i--)e.push(2*x[0]-x[i]);for(let i=0;i<n;i++)e.push(x[i]);for(let i=1;i<=p;i++)e.push(2*x[n-1]-x[n-1-i]);
+  let y=biquad(e,fc,fs);y.reverse();y=biquad(y,fc,fs);y.reverse();
+  return y.slice(p,p+n);
+}
+function ddt(x,dt){const n=x.length,d=new Array(n).fill(NaN);for(let i=1;i<n-1;i++)d[i]=(x[i+1]-x[i-1])/(2*dt);return d}
+function ddtN(x,dt){const n=x.length,d=new Array(n).fill(NaN);for(let i=1;i<n-1;i++)if(isFinite(x[i+1])&&isFinite(x[i-1]))d[i]=(x[i+1]-x[i-1])/(2*dt);return d}
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){
+      const ur=re[i+j],ui=im[i+j],vr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,vi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
+      re[i+j]=ur+vr;im[i+j]=ui+vi;re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi;
+      const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}
+}
+function spectrum(x,fs){
+  const n=x.length,m=x.reduce((a,b)=>a+b,0)/n;let N=1;while(N<Math.max(8*n,4096))N<<=1;
+  const re=new Array(N).fill(0),im=new Array(N).fill(0);
+  for(let i=0;i<n;i++){re[i]=(x[i]-m)*(0.5-0.5*Math.cos(2*Math.PI*i/(n-1)))}
+  fft(re,im);const f=[],a=[];
+  for(let k=0;k<=N/2;k++){f.push(k*fs/N);a.push(2*Math.hypot(re[k],im[k])/(n*0.5))}
+  return {f,a};
+}
+
+/* ---------- pipeline ---------- */
+function update(reset){
+  if(!S.t.length)return;
+  const type=$('ftype').value,fc=+$('fc').value;
+  const nyq=S.fs/2;let note='';
+  if(type==='lp'){
+    if(!(fc>0&&fc<nyq*0.95)){note=`Cutoff must be below ${(nyq*0.95).toFixed(1)} Hz (half the frame rate).`;S.filt=S.raw.slice()}
+    else S.filt=filtfilt(S.raw,fc,S.fs);
+  }else S.filt=S.raw.slice();
+  $('fnote').textContent=note;
+  S.wRaw=ddt(S.raw,S.dt);S.wFilt=ddt(S.filt,S.dt);
+  S.aRaw=ddtN(S.wRaw,S.dt);S.aFilt=ddtN(S.wFilt,S.dt);
+  setWindowIdx();draw();
+}
+function setWindowIdx(){
+  const t=S.t;let a=0,b=t.length-1;
+  while(a<b&&t[a]<S.w0-1e-9)a++;while(b>a&&t[b]>S.w1+1e-9)b--;S.i0=a;S.i1=b;
+}
+
+/* ---------- plotting ---------- */
+function plot(cv,series,o){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+  const L=54,R=10,T=10,B=30,pw=W-L-R,ph=H-T-B,[x0,x1]=o.xlim;
+  let lo=Infinity,hi=-Infinity;
+  for(const s of series)for(let i=0;i<s.x.length;i++){const x=s.x[i],y=s.y[i];if(x<x0||x>x1||!isFinite(y))continue;if(y<lo)lo=y;if(y>hi)hi=y}
+  if(!isFinite(lo)){lo=0;hi=1}
+  if(o.ylim){lo=o.ylim[0];hi=o.ylim[1]}
+  const pad=(hi-lo)*0.06||1;lo-=pad;hi+=pad;
+  const X=x=>L+(x-x0)/(x1-x0)*pw,Y=y=>T+(1-(y-lo)/(hi-lo))*ph;
+  cv._m={L,R,T,B,pw,ph,x0,x1,lo,hi};
+  g.font='12px system-ui';g.fillStyle=css('--mut');g.strokeStyle=css('--grid');g.lineWidth=1;
+  const tk=(a,b,n)=>{const r=(b-a)/n,p=Math.pow(10,Math.floor(Math.log10(r))),m=r/p,s=(m<1.5?1:m<3?2:m<7?5:10)*p,o=[];for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(10));return o};
+  g.textAlign='center';for(const v of tk(x0,x1,6)){g.beginPath();g.moveTo(X(v),T);g.lineTo(X(v),T+ph);g.stroke();g.fillText(+v.toFixed(3),X(v),H-14)}
+  g.textAlign='right';for(const v of tk(lo,hi,5)){g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();g.fillText(+v.toFixed(3),L-5,Y(v)+4)}
+  g.textAlign='center';g.fillText(o.xlabel||'Time (s)',L+pw/2,H-1);
+  g.save();g.translate(11,T+ph/2);g.rotate(-Math.PI/2);g.fillText(o.ylabel||'',0,0);g.restore();
+  if(o.sel){g.fillStyle=css('--sel');const a=X(Math.max(o.sel[0],x0)),b=X(Math.min(o.sel[1],x1));g.fillRect(a,T,Math.max(0,b-a),ph)}
+  g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();
+  for(const s of series){g.strokeStyle=s.color;g.lineWidth=s.w||1.6;g.beginPath();let pen=false;
+    for(let i=0;i<s.x.length;i++){const y=s.y[i];if(!isFinite(y)){pen=false;continue}const px=X(s.x[i]),py=Y(y);if(!pen){g.moveTo(px,py);pen=true}else g.lineTo(px,py)}g.stroke()}
+  if(o.hline!=null){g.setLineDash([5,4]);g.strokeStyle=css('--c3');g.beginPath();g.moveTo(L,Y(o.hline));g.lineTo(L+pw,Y(o.hline));g.stroke();g.setLineDash([])}
+  if(o.marks){g.fillStyle=css('--c3');for(const m of o.marks){g.beginPath();g.arc(X(m[0]),Y(m[1]),5,0,7);g.fill()}}
+  if(o.vline!=null){g.setLineDash([5,4]);g.strokeStyle=css('--c3');g.beginPath();g.moveTo(X(o.vline),T);g.lineTo(X(o.vline),T+ph);g.stroke();g.setLineDash([])}
+  g.restore();
+  cv._o={series,X,Y};
+}
+function hover(cv,out,fmt){
+  const mv=e=>{const m=cv._m;if(!m||!cv._o)return;const r=cv.getBoundingClientRect(),px=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    const x=m.x0+(px-m.L)/m.pw*(m.x1-m.x0);if(x<m.x0||x>m.x1){out.textContent='';return}out.textContent=fmt(x)};
+  cv.addEventListener('mousemove',mv);cv.addEventListener('mouseleave',()=>out.textContent='');
+}
+function nearest(arr,x){let a=0,b=arr.length-1;while(b-a>1){const m=(a+b)>>1;if(arr[m]<x)a=m;else b=m}return Math.abs(arr[a]-x)<Math.abs(arr[b]-x)?a:b}
+
+function draw(){
+  const t=S.t,[v0,v1]=S.view,win=[S.t[S.i0],S.t[S.i1]];
+  const s1=[];if($('sh1raw').checked)s1.push({x:t,y:S.raw,color:css('--c1'),w:1.2});if($('sh1filt').checked)s1.push({x:t,y:S.filt,color:css('--c2')});
+  plot($('c1'),s1,{xlim:[v0,v1],sel:[S.w0,S.w1],ylabel:'Angle (°)'});
+  const tw=$('showTW').checked&&S.tw;
+  const sr=$('shRawD').checked,sf=$('shFiltD').checked,s2=[],s3=[];
+  if(sr){s2.push({x:t,y:S.wRaw,color:css('--c1'),w:1.2});s3.push({x:t,y:S.aRaw,color:css('--c1'),w:1.2})}
+  if(sf){s2.push({x:t,y:S.wFilt,color:css('--c2')});s3.push({x:t,y:S.aFilt,color:css('--c2')})}
+  if(tw)s2.push({x:t,y:S.tw,color:css('--c3'),w:1.2});
+  plot($('c2'),s2,{xlim:win,ylabel:'Angular velocity (°/s)',ylim:rng(S.wFilt,S.i0,S.i1,S.wRaw,2.2)});
+  plot($('c3'),s3,{xlim:win,ylabel:'Angular acceleration (°/s²)',ylim:rng(S.aFilt,S.i0,S.i1,S.aRaw,2.2)});
+  drawRate();drawPeaks();drawFFT();basic();
+}
+// y-range based on the filtered curve (so the raw noise doesn't flatten everything); raw is clipped
+function rng(f,i0,i1,raw,k){let lo=Infinity,hi=-Infinity;for(let i=i0;i<=i1;i++){if(isFinite(f[i])){lo=Math.min(lo,f[i]);hi=Math.max(hi,f[i])}}
+  if(!isFinite(lo))return null;const mid=(lo+hi)/2,h=(hi-lo)/2*k||1;return [mid-h,mid+h]}
+
+function drawRate(){
+  const a=S.i0,b=S.i1,pk=arr=>{let m=0,k=a;for(let i=a;i<=b;i++)if(isFinite(arr[i])&&Math.abs(arr[i])>m){m=Math.abs(arr[i]);k=i}return [m,k]};
+  const [wf,kw]=pk(S.wFilt),[wr]=pk(S.wRaw),[af,ka]=pk(S.aFilt),[ar]=pk(S.aRaw);
+  $('rsum').innerHTML=`Largest |&omega;|: <b>${wf.toFixed(0)} &deg;/s</b> from the filtered angle (at ${S.t[kw].toFixed(2)} s), ${wr.toFixed(0)} &deg;/s from the raw angle. Largest |&alpha;|: <b>${af.toFixed(0)} &deg;/s&sup2;</b> from the filtered angle (at ${S.t[ka].toFixed(2)} s), ${ar.toFixed(0)} &deg;/s&sup2; from the raw angle.`;
+}
+function stats(arr){
+  const v=[];for(let i=S.i0;i<=S.i1;i++)if(isFinite(arr[i]))v.push(arr[i]);
+  const n=v.length;if(!n)return null;
+  const mean=v.reduce((p,c)=>p+c,0)/n,mn=Math.min(...v),mx=Math.max(...v);
+  const rms=Math.sqrt(v.reduce((p,c)=>p+c*c,0)/n),sd=Math.sqrt(v.reduce((p,c)=>p+(c-mean)*(c-mean),0)/(n>1?n-1:1));
+  return {mn,mx,range:mx-mn,mean,rms,sd,abs:Math.max(Math.abs(mn),Math.abs(mx))};
+}
+function basic(){
+  const f=(v,d)=>isFinite(v)?v.toFixed(d):'';
+  const rows=[['Angle (°)',S.filt,1],['Angular velocity (°/s)',S.wFilt,0],['Angular acceleration (°/s²)',S.aFilt,0]];
+  if($('cmpRaw').checked)rows.push(['Raw angle (°)',S.raw,1],['ω from raw angle (°/s)',S.wRaw,0],['α from raw angle (°/s²)',S.aRaw,0]);
+  let h='<tr><th>Selected window</th><th>Min</th><th>Max</th><th>Range</th><th>Mean</th><th>RMS</th><th>Std dev</th><th>Largest |value|</th></tr>';
+  for(const [nm,arr,d] of rows){const s=stats(arr);if(!s)continue;
+    h+=`<tr><td>${nm}</td><td>${f(s.mn,d)}</td><td>${f(s.mx,d)}</td><td>${f(s.range,d)}</td><td>${f(s.mean,d)}</td><td>${f(s.rms,d)}</td><td>${f(s.sd,d)}</td><td>${f(s.abs,d)}</td></tr>`}
+  $('basic').innerHTML=h;
+}
+function drawPeaks(){
+  const type=$('ptype').value,t=S.t,y=S.filt,i0=S.i0,i1=S.i1;
+  let thr=parseFloat($('thr').value);
+  if(!isFinite(thr)){thr=suggestThr();$('thr').value=Math.round(thr*10)/10}
+  const sep=+$('msep').value||0.1,cand=[];
+  for(let i=Math.max(i0,1);i<Math.min(i1,y.length-2)+1;i++){
+    const ok=type==='max'?(y[i]>=y[i-1]&&y[i]>y[i+1]&&y[i]>thr):(y[i]<=y[i-1]&&y[i]<y[i+1]&&y[i]<thr);
+    if(ok)cand.push(i)}
+  cand.sort((a,b)=>type==='max'?y[b]-y[a]:y[a]-y[b]);
+  const keep=[];for(const i of cand){if(keep.every(j=>Math.abs(t[i]-t[j])>=sep))keep.push(i)}
+  keep.sort((a,b)=>a-b);S.peaks=keep;
+  plot($('c4'),[{x:t,y:S.filt,color:css('--c2')}],{xlim:[t[i0],t[i1]],ylabel:'Filtered angle (°)',hline:thr,marks:keep.map(i=>[t[i],y[i]])});
+  const n=keep.length,box=$('psum');
+  {let h='';for(let k=0;k<n;k++){const i=keep[k],dtp=k?t[i]-t[keep[k-1]]:NaN;h+=`<tr><td>${k+1}</td><td>${t[i].toFixed(3)}</td><td>${y[i].toFixed(1)}</td><td>${isFinite(dtp)?dtp.toFixed(2):''}</td><td>${isFinite(dtp)?(60/dtp).toFixed(1):''}</td></tr>`}$('pk-body').innerHTML=h}
+  if(n<2){box.innerHTML=`<b>${n}</b> ${type==='max'?'peak':'valley'}${n===1?'':'s'} found. Move the threshold or the minimum time and try again.`;S.cad=null;return}
+  const per=[];for(let k=1;k<n;k++)per.push(t[keep[k]]-t[keep[k-1]]);
+  const mp=per.reduce((a,b)=>a+b,0)/per.length;S.cad=60/mp;S.per=mp;S.nrep=n;
+  box.innerHTML=`<b>${n}</b> ${type==='max'?'peaks':'valleys'} found. Mean time between them: <b>${mp.toFixed(2)} s</b> (range ${Math.min(...per).toFixed(2)} to ${Math.max(...per).toFixed(2)} s). Cadence from peaks: <b>${(60/mp).toFixed(1)} repetitions/min</b>.`;
+}
+function suggestThr(){
+  const type=$('ptype').value;let lo=Infinity,hi=-Infinity;for(let i=S.i0;i<=S.i1;i++){lo=Math.min(lo,S.filt[i]);hi=Math.max(hi,S.filt[i])}
+  return type==='max'?lo+0.75*(hi-lo):lo+0.25*(hi-lo);
+}
+
+function drawFFT(){
+  const seg=S.filt.slice(S.i0,S.i1+1);
+  if(seg.length<8){return}
+  const sp=spectrum(seg,S.fs),T=S.t[S.i1]-S.t[S.i0],fmin=1.5/T,fmax=+$('fmax').value||2;
+  let bi=-1;for(let k=0;k<sp.f.length;k++){if(sp.f[k]<fmin)continue;if(sp.f[k]>S.fs/2*0.95)break;if(bi<0||sp.a[k]>sp.a[bi])bi=k}
+  S.fpk=bi>=0?sp.f[bi]:null;S.fsp=sp;
+  plot($('c5'),[{x:sp.f,y:sp.a,color:css('--c2')}],{xlim:[0,fmax],xlabel:'Frequency (Hz)',ylabel:'Amplitude (°)',vline:S.fpk});
+  $('fpeak').textContent=S.fpk==null?'–':S.fpk.toFixed(3)+' Hz';$('fcad').textContent=S.fpk==null?'–':(S.fpk*60).toFixed(1)+' /min';$('fper').textContent=S.fpk==null?'–':(1/S.fpk).toFixed(2)+' s';
+  $('fsum').textContent=`Window length: ${T.toFixed(1)} s. The frequencies the FFT can tell apart are about 1/${T.toFixed(1)} = ${(1/T).toFixed(2)} Hz apart, so a longer window (more repetitions) gives a more precise answer.`;
+}
+
+function exportRows(){
+  if(!S.t.length)return null;
+  const cols=[['Time (s)',S.t,3,1],['Raw angle (deg)',S.raw,3,$('x_raw').checked],['Filtered angle (deg)',S.filt,3,$('x_filt').checked],
+    ['Angular velocity from filtered angle (deg/s)',S.wFilt,3,$('x_wf').checked],['Angular acceleration from filtered angle (deg/s2)',S.aFilt,3,$('x_af').checked],
+    ['Angular velocity from raw angle (deg/s)',S.wRaw,3,$('x_wr').checked],['Angular acceleration from raw angle (deg/s2)',S.aRaw,3,$('x_ar').checked]].filter(c=>c[3]);
+  const a=$('x_all').checked?0:S.i0,b=$('x_all').checked?S.t.length-1:S.i1,rows=[cols.map(c=>c[0])];
+  for(let i=a;i<=b;i++)rows.push(cols.map(c=>isFinite(c[1][i])?(+c[1][i].toFixed(c[2])).toString():''));
+  return rows;
+}
+/* ---------- interaction ---------- */
+function bindSelect(){
+  const cv=$('c1');let drag=null;
+  const xAt=e=>{const m=cv._m,r=cv.getBoundingClientRect(),px=(e.touches?e.touches[0].clientX:e.clientX)-r.left;return Math.min(m.x1,Math.max(m.x0,m.x0+(px-m.L)/m.pw*(m.x1-m.x0)))};
+  const down=e=>{if(!S.t.length)return;drag=xAt(e);e.preventDefault()};
+  const move=e=>{if(drag==null)return;const x=xAt(e);S.w0=Math.min(drag,x);S.w1=Math.max(drag,x);$('t0').value=S.w0.toFixed(2);$('t1').value=S.w1.toFixed(2);setWindowIdx();draw()};
+  const up=()=>{if(drag!=null){drag=null;if(S.w1-S.w0<2*S.dt){S.w0=S.t[0];S.w1=S.t[S.t.length-1]}$('t0').value=S.w0.toFixed(2);$('t1').value=S.w1.toFixed(2);$('thr').value='';update()}};
+  cv.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
+  cv.addEventListener('touchstart',down,{passive:false});cv.addEventListener('touchmove',e=>{move(e);e.preventDefault()},{passive:false});cv.addEventListener('touchend',up);
+}
+function typed(){const a=parseFloat($('t0').value),b=parseFloat($('t1').value);if(isFinite(a)&&isFinite(b)&&b>a+2*S.dt){S.w0=a;S.w1=b;$('thr').value='';update()}}
+
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)f.text().then(t=>loadParsed(parse(t),f.name))});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)f.text().then(t=>loadParsed(parse(t),f.name))});
+for(const id of ['tcol','ycol','wcol'])$(id).addEventListener('change',()=>setData(''));
+for(const id of ['ftype','fc','showTW','sh1raw','sh1filt','shRawD','shFiltD','cmpRaw'])$(id).addEventListener('input',()=>update());
+for(const id of ['thr','msep','fmax'])$(id).addEventListener('input',()=>{if(S.t.length)draw()});
+$('ptype').addEventListener('change',()=>{$('thr').value='';update()});
+$('suggest').onclick=()=>{$('thr').value=Math.round(suggestThr()*10)/10;draw()};
+$('t0').addEventListener('change',typed);$('t1').addEventListener('change',typed);
+$('whole').onclick=()=>{S.view=[S.t[0],S.t[S.t.length-1]];draw()};
+$('zoom').onclick=()=>{S.view=[S.w0,S.w1];draw()};
+$('dl').onclick=()=>{const r=exportRows();if(!r)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.map(x=>x.join(',')).join('\n')+'\n'],{type:'text/csv'}));a.download='angular_kinematics_data.csv';a.click();$('toast').textContent=(r.length-1)+' rows saved.'};
+$('cp').onclick=()=>{const r=exportRows();if(!r)return;const txt=r.map(x=>x.join('\t')).join('\n');
+  const fallback=()=>{$('copybox').style.display='flex';const ta=$('copytext');ta.value=txt;ta.focus();ta.select();$('toast').textContent=''};
+  const ok=()=>{$('copybox').style.display='none';$('toast').textContent=(r.length-1)+' rows copied. Paste into Excel.'};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,fallback);else fallback()};
+hover($('c1'),$('r1'),x=>{const i=nearest(S.t,x);return `t = ${S.t[i].toFixed(3)} s   raw ${S.raw[i].toFixed(1)}°   filtered ${S.filt[i].toFixed(1)}°`});
+hover($('c2'),$('r2'),x=>{const i=nearest(S.t,x),f=v=>isFinite(v)?v.toFixed(0):'–';return `t = ${S.t[i].toFixed(3)} s   from raw ${f(S.wRaw[i])}   from filtered ${f(S.wFilt[i])}°/s`});
+hover($('c3'),$('r3'),x=>{const i=nearest(S.t,x),f=v=>isFinite(v)?v.toFixed(0):'–';return `t = ${S.t[i].toFixed(3)} s   from raw ${f(S.aRaw[i])}   from filtered ${f(S.aFilt[i])}°/s²`});
+hover($('c4'),$('r4'),x=>{const i=nearest(S.t,x);return `t = ${S.t[i].toFixed(3)} s   filtered ${S.filt[i].toFixed(1)}°`});
+hover($('c5'),$('r5'),x=>{const sp=S.fsp;if(!sp)return'';const k=nearest(sp.f,x);return `${sp.f[k].toFixed(3)} Hz  (${(sp.f[k]*60).toFixed(1)} per min)   amplitude ${sp.a[k].toFixed(2)}°`});
+window.addEventListener('resize',()=>{if(S.t.length)draw()});
+bindSelect();
+
+</script>
+</body>
+</html>
