@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Check &amp; Convert</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one working column. Load file, check chart, drag a window, read the table. */
+:root {
+  --bg: #f1f4f6;
+  --surface: #ffffff;
+  --ink: #14202b;
+  --muted: #566574;
+  --line: #d5dce2;
+  --accent: #0b6e79;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(11, 110, 121, 0.13);
+  --sx: #c8372d;
+  --sy: #1f8a52;
+  --sz: #2b62cf;
+  --sr: #14202b;
+  --cur: #c26a12;
+  --warn-bg: #fff3d6;
+  --warn-ink: #6b4500;
+  --grid: #e3e8ec;
+  --f-display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e161c;
+    --surface: #152028;
+    --ink: #e6edf2;
+    --muted: #94a5b3;
+    --line: #2a3a46;
+    --accent: #4cc2cf;
+    --accent-ink: #08262b;
+    --accent-soft: rgba(76, 194, 207, 0.2);
+    --sx: #ff7a6e;
+    --sy: #5fd08e;
+    --sz: #7aa2ff;
+    --sr: #e6edf2;
+    --cur: #f2a65a;
+    --warn-bg: #3a2e12;
+    --warn-ink: #f2d38a;
+    --grid: #22303b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e161c;
+  --surface: #152028;
+  --ink: #e6edf2;
+  --muted: #94a5b3;
+  --line: #2a3a46;
+  --accent: #4cc2cf;
+  --accent-ink: #08262b;
+  --accent-soft: rgba(76, 194, 207, 0.2);
+  --sx: #ff7a6e;
+  --sy: #5fd08e;
+  --sz: #7aa2ff;
+  --sr: #e6edf2;
+  --cur: #f2a65a;
+  --warn-bg: #3a2e12;
+  --warn-ink: #f2d38a;
+  --grid: #22303b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: 28px; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 600; font-size: 17px; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 62ch; margin-top: 4px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+button, .btn {
+  font: inherit; font-weight: 500; cursor: pointer;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px;
+}
+button:hover, .btn:hover { border-color: var(--accent); }
+button.primary, .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, canvas:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+input[type="number"], select {
+  font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0;
+}
+input[type="number"] { width: 104px; font-family: var(--f-mono); }
+input[type="text"] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; width: 200px; }
+.hint { color: var(--muted); font-size: 12px; max-width: 46ch; }
+.mini { position: relative; height: 200px; width: 100%; }
+.mini canvas { cursor: default; }
+.btn.file { display: inline-block; }
+[hidden] { display: none !important; }
+label.field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
+label.field select { max-width: 100%; }
+.drop {
+  border: 1.5px dashed var(--line); border-radius: 8px; padding: 14px;
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+}
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.pill { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); }
+.notes { display: flex; flex-direction: column; gap: 6px; }
+.note { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+.err { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 10px; font-weight: 500; }
+details { border-top: 1px solid var(--line); padding-top: 10px; }
+details.acc { border-top: 0; padding-top: 0; }
+details.acc > summary { font-family: var(--f-display); font-weight: 600; font-size: 17px; }
+.acc-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+details summary { cursor: pointer; font-weight: 600; }
+.grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.scroll { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: 0.03em; }
+td { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+td:first-child { font-family: var(--f-body); font-weight: 600; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; background: var(--c); }
+table.preview td, table.preview th { font-size: 12px; padding: 4px 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px 3px 9px; cursor: pointer; font-weight: 500; }
+.chip input { accent-color: var(--c); margin: 0; }
+.chip .sw { margin: 0; }
+.chart-wrap { position: relative; height: 340px; width: 100%; }
+.fftbox { display: flex; flex-wrap: wrap; gap: 12px; }
+.fftbox > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; min-width: 190px; background: var(--bg); }
+.fftbox .fl { display: block; font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
+.fftbox .fv { display: block; font-family: var(--f-mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stab { position: relative; width: 100%; max-width: 500px; aspect-ratio: 1 / 1; margin: 0 auto; }
+.ovlist { display: flex; flex-direction: column; gap: 6px; }
+.ovrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+.ovrow input[type="text"] { width: 170px; }
+.ovrow .meta { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
+.ovrow button { padding: 3px 9px; }
+canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: crosshair; }
+.readout { min-height: 22px; overflow-wrap: anywhere; font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg label { padding: 6px 11px; cursor: pointer; font-weight: 500; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--accent); color: var(--accent-ink); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.formulas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 20px; margin-top: 10px; }
+.formulas div { min-width: 0; }
+.formulas b { display: block; }
+.formulas .mono { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+#copybox { display: none; flex-direction: column; gap: 6px; }
+#copybox textarea { width: 100%; height: 110px; font-family: var(--f-mono); font-size: 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+#toast { min-height: 20px; font-size: 13px; color: var(--accent); font-weight: 500; }
+@media (max-width: 520px) {
+  h1 { font-size: 24px; }
+  .chart-wrap { height: 280px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+@media (max-width: 640px) { .readout { min-height: 40px; } }
+
+.vidwrap { position: relative; width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+.vidwrap canvas { width: 100%; height: 100%; display: block; }
+.chk { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 8px 12px; border-radius: 8px; margin: 6px 0; border-left: 4px solid var(--muted); background: var(--surface); }
+.chk b { font-weight: 600; }
+.chk span { color: var(--muted); }
+.chk.ok { border-left-color: var(--sy); }
+.chk.warn { border-left-color: var(--cur); }
+.chk.info { border-left-color: var(--sz); }
+.bar { height: 8px; border-radius: 4px; background: var(--grid); overflow: hidden; margin: 8px 0; }
+.bar > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+button:disabled, select:disabled, input:disabled { opacity: .5; cursor: default; }
+a.btn { text-decoration: none; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Video Check &amp; Convert</h1>
+    <p class="lede">Check a phone video for problems that upset video analysis, then turn it into a clean file for Tracker: H.264, evenly spaced frames, no hidden frames, trimmed to the movement. Everything runs in your browser: your video is not uploaded.</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-load">
+    <h2 id="h-load">1. Choose your video</h2>
+    <div class="drop" id="drop">
+      <label class="btn primary" for="file">Choose video</label>
+      <input type="file" id="file" accept="video/*,.mov,.mp4,.m4v" hidden>
+      <span class="muted small">or drop a video file here (.mov or .mp4 from a phone)</span>
+    </div>
+    <p class="small" id="finfo" aria-live="polite"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-check">
+    <h2 id="h-check">2. Check</h2>
+    <div id="checks" class="small"><p class="muted">Choose a video to check it.</p></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-opt">
+    <h2 id="h-opt">3. Trim and Settings</h2>
+    <div id="prevBox" hidden>
+      <div class="vidwrap" style="height:min(55vh,600px)"><canvas id="pv" role="img" aria-label="Preview of the selected frame"></canvas></div>
+      <div class="row">
+        <button type="button" id="prev10" title="Back 10 frames">&#9664;&#9664;</button>
+        <button type="button" id="prev" title="Back 1 frame">&#9664;</button>
+        <button type="button" id="next" title="Forward 1 frame">&#9654;</button>
+        <button type="button" id="next10" title="Forward 10 frames">&#9654;&#9654;</button>
+        <span class="mono small" id="pinfo"></span>
+      </div>
+      <input type="range" id="slider" min="0" max="0" value="0" step="1" style="width:100%">
+    </div>
+    <p class="small muted" id="noPrev" hidden>This browser can't show this video, so there is no preview. You can still choose the start and end frames by number (check them in another video player), or convert the whole clip and trim it in Tracker.</p>
+    <div class="row">
+      <label class="field">Start frame<input type="number" id="tstart" min="0" step="1" value="0"></label>
+      <label class="field">End frame<input type="number" id="tend" min="0" step="1" value="0"></label>
+      <button type="button" id="setStart">Start here</button>
+      <button type="button" id="setEnd">End here</button>
+      <span class="small muted" id="trimInfo"></span>
+    </div>
+    <div class="grid-fields">
+      <label class="field">Frame rate of the new file
+        <select id="outRate"></select>
+      </label>
+      <label class="field">Orientation
+        <select id="orient"><option value="upright" selected>Turn it upright</option><option value="keep">Keep it as recorded (sideways, with a rotation note)</option></select>
+      </label>
+      <label class="field">Quality
+        <select id="quality"><option value="std" selected>Standard (smaller file)</option><option value="high">High (bigger file)</option></select>
+      </label>
+      <label class="field">Converter
+        <select id="engine"><option value="auto" selected>Automatic (fast if possible)</option><option value="ffmpeg">Always use ffmpeg (slower, works for every file)</option></select>
+      </label>
+    </div>
+    <p class="hint" style="max-width:none" id="rateHint"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-conv">
+    <h2 id="h-conv">4. Convert and Download</h2>
+    <div class="row">
+      <button type="button" class="primary" id="go" disabled>Convert</button>
+      <button type="button" id="stop" disabled>Stop</button>
+    </div>
+    <div class="bar" aria-hidden="true"><div id="barFill"></div></div>
+    <p class="small" id="status" aria-live="polite"></p>
+    <p id="dlRow" hidden><a class="btn primary" id="dlLink" download>Download the converted video</a></p>
+    <details>
+      <summary>What the converter does</summary>
+      <ul class="small" style="max-width:80ch;line-height:1.6">
+        <li>Keeps every frame from start to end, in the right order, and spaces them exactly evenly (for example 8.333 ms apart at 120 fps). Nothing is added or removed, so time in the new file is frame number &divide; frame rate.</li>
+        <li>Saves it as H.264 in an .mp4 file with no audio, which Tracker and every browser can open.</li>
+        <li>Slow-motion files from Blackmagic Camera that play at 30 fps can be saved to play at the real recording rate, so Tracker reads the right frame rate automatically.</li>
+        <li>It first tries your browser's own video hardware, which is fast. If your browser can't open the video (often HEVC files on Windows), it uses ffmpeg instead, which works for every file but is slower and downloads about 30 MB the first time.</li>
+        <li>If the phone really changed its frame rate during recording (Auto FPS), the frames can't be spaced evenly without being wrong. The check warns you about this; it is best to record again with Auto FPS off.</li>
+      </ul>
+    </details>
+  </section>
+  <p class="small muted">Uses ffmpeg.wasm (ffmpeg, x264; LGPL/GPL) and mp4-muxer (MIT) when needed. Everything runs on your computer.</p>
+</div>
+<video id="vid" muted playsinline preload="auto" style="display:none"></video>
+
+<script>
+"use strict";
+(function () {
+const $ = id => document.getElementById(id);
+const vid = $('vid');
+const MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js';
+const FF_CORE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/ffmpeg-core.js';
+const FF_WASM = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/ffmpeg-core.wasm';
+
+let F = null;          // the loaded file and what we learned about it
+let busy = false, stopReq = false, previewOK = false, outURL = null;
+
+/* ---------- MP4 / MOV reading ---------- */
+async function readDV(file, a, b) { return new DataView(await file.slice(a, b).arrayBuffer()); }
+const fourcc = (dv, p) => String.fromCharCode(dv.getUint8(p), dv.getUint8(p + 1), dv.getUint8(p + 2), dv.getUint8(p + 3));
+function boxes(dv, start, end) {
+  const out = []; let p = start;
+  while (p + 8 <= end) {
+    let len = dv.getUint32(p); const type = fourcc(dv, p + 4); let hdr = 8;
+    if (len === 1) { len = Number(dv.getBigUint64(p + 8)); hdr = 16; } else if (len === 0) len = end - p;
+    if (len < hdr || p + len > end) break;
+    out.push({ type, start: p + hdr, end: p + len }); p += len;
+  }
+  return out;
+}
+const kid = (dv, b, t) => b && boxes(dv, b.start, b.end).find(x => x.type === t);
+async function findTop(file) {
+  let pos = 0; const size = file.size, found = {};
+  while (pos + 8 <= size) {
+    const h = await readDV(file, pos, Math.min(size, pos + 16));
+    let len = h.getUint32(0); const type = fourcc(h, 4);
+    if (len === 1) len = Number(h.getBigUint64(8)); else if (len === 0) len = size - pos;
+    if (len < 8) break;
+    if (type === 'moov') found.moov = new DataView(await file.slice(pos, pos + len).arrayBuffer());
+    if (type === 'ftyp') found.ftyp = true;
+    pos += len;
+  }
+  return found;
+}
+function parseMovie(dv) {
+  const moov = { start: 8, end: dv.byteLength }, top = boxes(dv, moov.start, moov.end);
+  const mvhd = top.find(b => b.type === 'mvhd');
+  const movieTS = mvhd ? dv.getUint32(mvhd.start + (dv.getUint8(mvhd.start) === 1 ? 20 : 12)) : 1000;
+  const R = { audio: false, video: null, meta: {} };
+  for (const trak of top.filter(b => b.type === 'trak')) {
+    const mdia = kid(dv, trak, 'mdia'), hdlr = kid(dv, mdia, 'hdlr'); if (!hdlr) continue;
+    const ht = fourcc(dv, hdlr.start + 8);
+    if (ht === 'soun') { R.audio = true; continue; }
+    if (ht !== 'vide' || R.video) continue;
+    const V = {};
+    // rotation from the track matrix
+    const tkhd = kid(dv, trak, 'tkhd'), tv1 = dv.getUint8(tkhd.start) === 1, mo = tkhd.start + (tv1 ? 52 : 40);
+    const fx = o => dv.getInt32(mo + o) / 65536, a = fx(0), b = fx(4);
+    V.rot = ((Math.round(Math.atan2(b, a) * 180 / Math.PI) % 360) + 360) % 360;   // clockwise degrees
+    const mdhd = kid(dv, mdia, 'mdhd'), v1 = dv.getUint8(mdhd.start) === 1;
+    V.ts = dv.getUint32(mdhd.start + (v1 ? 20 : 12));
+    const stbl = kid(dv, kid(dv, mdia, 'minf'), 'stbl');
+    // sample description: codec and its configuration box
+    const stsd = kid(dv, stbl, 'stsd'), ent = boxes(dv, stsd.start + 8, stsd.end)[0];
+    V.fourcc = ent.type; V.cw = dv.getUint16(ent.start + 24); V.ch = dv.getUint16(ent.start + 26);
+    for (const c of boxes(dv, ent.start + 78, ent.end)) if (c.type === 'avcC' || c.type === 'hvcC') { V.cfgType = c.type; V.cfg = new Uint8Array(dv.buffer, dv.byteOffset + c.start, c.end - c.start).slice(); }
+    // sample sizes
+    const stsz = kid(dv, stbl, 'stsz'); const fixed = dv.getUint32(stsz.start + 4), n = dv.getUint32(stsz.start + 8);
+    V.size = new Array(n); for (let i = 0; i < n; i++) V.size[i] = fixed || dv.getUint32(stsz.start + 12 + 4 * i);
+    // chunk offsets
+    const stco = kid(dv, stbl, 'stco'), co64 = kid(dv, stbl, 'co64'), co = [];
+    if (stco) { const m = dv.getUint32(stco.start + 4); for (let i = 0; i < m; i++) co.push(dv.getUint32(stco.start + 8 + 4 * i)); }
+    else if (co64) { const m = dv.getUint32(co64.start + 4); for (let i = 0; i < m; i++) co.push(Number(dv.getBigUint64(co64.start + 8 + 8 * i))); }
+    // sample-to-chunk
+    const stsc = kid(dv, stbl, 'stsc'), sc = [], scn = dv.getUint32(stsc.start + 4);
+    for (let i = 0; i < scn; i++) sc.push([dv.getUint32(stsc.start + 8 + 12 * i), dv.getUint32(stsc.start + 12 + 12 * i)]);
+    V.off = new Array(n); let s = 0;
+    for (let c = 0; c < co.length && s < n; c++) {
+      let per = sc[0][1]; for (const [first, cnt] of sc) if (first - 1 <= c) per = cnt;
+      let o = co[c]; for (let k = 0; k < per && s < n; k++, s++) { V.off[s] = o; o += V.size[s]; }
+    }
+    // sync samples
+    const stss = kid(dv, stbl, 'stss'); V.sync = new Set();
+    if (stss) { const m = dv.getUint32(stss.start + 4); for (let i = 0; i < m; i++) V.sync.add(dv.getUint32(stss.start + 8 + 4 * i) - 1); } else for (let i = 0; i < n; i++) V.sync.add(i);
+    // decode and presentation times
+    const stts = kid(dv, stbl, 'stts'); V.dts = []; let t = 0;
+    let m = dv.getUint32(stts.start + 4); for (let i = 0; i < m; i++) { const c = dv.getUint32(stts.start + 8 + 8 * i), d = dv.getUint32(stts.start + 12 + 8 * i); for (let k = 0; k < c; k++) { V.dts.push(t); t += d; } }
+    V.cts = V.dts.slice(); const ctts = kid(dv, stbl, 'ctts'); V.reorder = false;
+    if (ctts) { const ver = dv.getUint8(ctts.start); m = dv.getUint32(ctts.start + 4); let j = 0; for (let i = 0; i < m; i++) { const c = dv.getUint32(ctts.start + 8 + 8 * i), o = ver === 1 ? dv.getInt32(ctts.start + 12 + 8 * i) : dv.getUint32(ctts.start + 12 + 8 * i); for (let k = 0; k < c && j < n; k++) V.cts[j++] += o; } }
+    for (let i = 1; i < n; i++) if (V.cts[i] < V.cts[i - 1]) { V.reorder = true; break; }
+    // edit list: which presentation times are shown
+    let mediaStart = Math.min(...V.cts), shownDur = Infinity, emptyLead = 0;
+    const edts = kid(dv, trak, 'edts'), elst = edts && kid(dv, edts, 'elst');
+    if (elst) {
+      const ver = dv.getUint8(elst.start), ec = dv.getUint32(elst.start + 4); let p = elst.start + 8, got = false;
+      for (let i = 0; i < ec; i++) {
+        const dur = ver === 1 ? Number(dv.getBigUint64(p)) : dv.getUint32(p), mt = ver === 1 ? Number(dv.getBigInt64(p + 8)) : dv.getInt32(p + 4); p += ver === 1 ? 20 : 12;
+        if (mt < 0) { emptyLead += dur / movieTS; continue; }
+        if (!got) { mediaStart = mt; shownDur = dur / movieTS; got = true; }
+      }
+    }
+    // presentation order of the shown frames
+    const idx = [...Array(n).keys()].sort((x, y) => V.cts[x] - V.cts[y]);
+    V.shown = idx.filter(i => V.cts[i] >= mediaStart - 1e-6 && (V.cts[i] - mediaStart) / V.ts < shownDur - 1e-6);
+    V.hidden = n - V.shown.length;
+    V.T = V.shown.map(i => (V.cts[i] - mediaStart) / V.ts + emptyLead);
+    V.n = n;
+    R.video = V;
+  }
+  // QuickTime metadata keys (Blackmagic Camera writes the sensor frame rate and shutter)
+  (function walk(s, e, depth) {
+    for (const b of boxes(dv, s, e)) {
+      if (b.type === 'meta') {
+        let st = b.start; if (!/^[a-z0-9 ©]{4}$/i.test(fourcc(dv, st + 4))) st += 4;
+        const kids = boxes(dv, st, b.end), keys = kids.find(k => k.type === 'keys'), ilst = kids.find(k => k.type === 'ilst');
+        if (!keys || !ilst) continue;
+        const names = []; let p = keys.start + 8; const kn = dv.getUint32(keys.start + 4);
+        for (let i = 0; i < kn && p < keys.end; i++) { const sz = dv.getUint32(p); let s2 = ''; for (let q = p + 8; q < p + sz; q++) s2 += String.fromCharCode(dv.getUint8(q)); names.push(s2); p += sz; }
+        for (const it of boxes(dv, ilst.start, ilst.end)) {
+          const name = names[dv.getUint32(it.start - 4) - 1]; if (!name) continue;
+          const d = boxes(dv, it.start, it.end).find(x => x.type === 'data'); if (!d) continue;
+          const typ = dv.getUint32(d.start) & 0xffffff, vs = d.start + 8, len = d.end - vs;
+          let val;
+          if (typ === 1) { val = new TextDecoder().decode(new Uint8Array(dv.buffer, dv.byteOffset + vs, len)); }
+          else if (typ === 23) val = dv.getFloat32(vs); else if (typ === 24) val = dv.getFloat64(vs);
+          else if (typ === 21 || typ === 22) val = len === 1 ? dv.getUint8(vs) : len === 2 ? dv.getInt16(vs) : len === 4 ? dv.getInt32(vs) : Number(dv.getBigInt64(vs));
+          R.meta[name] = val;
+        }
+      } else if (['udta', 'trak', 'moov'].includes(b.type) && depth < 3) walk(b.start, b.end, depth + 1);
+    }
+  })(8, dv.byteLength, 0);
+  return R;
+}
+function codecString(V) {
+  const c = V.cfg;
+  if (V.cfgType === 'avcC') return 'avc1.' + [c[1], c[2], c[3]].map(x => x.toString(16).padStart(2, '0')).join('');
+  if (V.cfgType === 'hvcC') {
+    const space = c[1] >> 6, tier = (c[1] >> 5) & 1, prof = c[1] & 31;
+    let compat = ((c[2] << 24) | (c[3] << 16) | (c[4] << 8) | c[5]) >>> 0, rev = 0;
+    for (let i = 0; i < 32; i++) { rev = (rev << 1) | (compat & 1); compat >>>= 1; }
+    const cons = [c[6], c[7], c[8], c[9], c[10], c[11]]; while (cons.length && cons[cons.length - 1] === 0) cons.pop();
+    return `${V.fourcc === 'hev1' ? 'hev1' : 'hvc1'}.${['', 'A', 'B', 'C'][space]}${prof}.${(rev >>> 0).toString(16)}.${tier ? 'H' : 'L'}${c[12]}` + (cons.length ? '.' + cons.map(x => x.toString(16)).join('.') : '');
+  }
+  return null;
+}
+const median = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+
+/* ---------- loading and checking ---------- */
+async function loadFile(file) {
+  if (!file || busy) return;
+  F = { file, name: file.name };
+  $('dlRow').hidden = true; $('status').textContent = ''; setBar(0);
+  $('finfo').textContent = 'Reading the video…';
+  try { const top = await findTop(file); if (top.moov) Object.assign(F, parseMovie(top.moov)); }
+  catch (e) { console.warn(e); }
+  const V = F.video;
+  if (V && V.T.length > 2) {
+    const d = []; for (let i = 1; i < V.T.length; i++) d.push(V.T[i] - V.T[i - 1]);
+    const m = median(d); F.fileFps = 1 / m; F.n = V.T.length;
+    F.blips = d.filter(x => Math.abs(x - m) > 0.02 * m).length;
+    F.vfr = d.some(x => Math.abs(x - m) > 0.1 * m);
+    F.vfrCount = d.filter(x => Math.abs(x - m) > 0.1 * m).length;
+    F.dur = V.T[V.T.length - 1] - V.T[0] + m;
+  }
+  F.sensor = +F.meta?.['com.blackmagic-design.sensorFPS'] || null;
+  F.shutter = F.meta?.['com.blackmagic-design.shutterSpeed'] || null;
+  // can the browser show it?
+  if (outURL) { URL.revokeObjectURL(outURL); outURL = null; }
+  if (F.url) URL.revokeObjectURL(F.url);
+  F.url = URL.createObjectURL(file); vid.src = F.url;
+  previewOK = await new Promise(res => {
+    const ok = () => { done(); res(!!vid.videoWidth); }, bad = () => { done(); res(false); };
+    const done = () => { vid.removeEventListener('loadeddata', ok); vid.removeEventListener('error', bad); clearTimeout(tm); };
+    vid.addEventListener('loadeddata', ok); vid.addEventListener('error', bad); const tm = setTimeout(bad, 15000);
+  });
+  if (!F.n && previewOK) { F.fileFps = 30; F.n = Math.round(vid.duration * 30); F.dur = vid.duration; F.noTable = true; }
+  showChecks(); setupOptions(); await showPreview(0);
+  $('go').disabled = !F.n;
+}
+function showChecks() {
+  const V = F.video, out = [], add = (kind, title, text) => out.push(`<div class="chk ${kind}"><b>${kind === 'ok' ? '✓' : kind === 'warn' ? '!' : 'i'} ${title}</b><span>${text}</span></div>`);
+  const mb = (F.file.size / 1e6).toFixed(1);
+  $('finfo').textContent = `${F.name}: ${mb} MB` + (F.n ? `, ${F.n} frames, ${F.dur.toFixed(2)} s at ${F.fileFps.toFixed(2)} frames per second.` : '.');
+  if (!V) { add('warn', 'Unknown file layout', 'This file could not be read as an .mp4 or .mov file. The converter will try ffmpeg.'); $('checks').innerHTML = out.join(''); return; }
+  const cs = codecString(V) || V.fourcc;
+  if (V.fourcc.startsWith('hvc') || V.fourcc.startsWith('hev')) add('warn', 'HEVC (H.265) format', 'Many computers and some versions of Tracker can\'t open HEVC. The new file will be H.264.');
+  else if (V.fourcc.startsWith('avc')) add('ok', 'H.264 format', 'Opens in Tracker and in every browser.');
+  else add('warn', `Unusual format (${V.fourcc})`, 'The new file will be H.264.');
+  const w = V.rot % 180 ? V.ch : V.cw, h = V.rot % 180 ? V.cw : V.ch;
+  add('info', `${w} × ${h} pixels`, V.rot ? `Stored sideways with a note to turn it ${V.rot}° clockwise. Some programs (including some versions of Tracker) ignore the note and show it sideways.` : 'Stored the right way up.');
+  if (F.vfr) add('warn', 'The frame rate changed during recording', `${F.vfrCount} gaps between frames are more than 10% longer or shorter than usual, so the camera's frame rate changed (often Auto FPS in dim light). Spacing the frames evenly would make those parts wrong. The converter will instead repeat or drop frames to keep real time, which is not ideal: if you can, record again with Auto FPS off.`);
+  else if (F.blips) add('info', 'Frame times rounded in the file', `${F.blips} frame time${F.blips > 1 ? 's are' : ' is'} slightly off (for example 7.9 instead of 8.3 ms) because of rounding when the file was saved or trimmed. This triggers Tracker's frame-duration warning. The new file will have exactly even frame times.`);
+  else add('ok', 'Evenly spaced frames', `Every frame is ${(1000 / F.fileFps).toFixed(2)} ms apart.`);
+  if (F.sensor && Math.abs(F.sensor - F.fileFps) > 0.5) add('warn', `Slow motion: recorded at ${F.sensor} fps, plays at ${F.fileFps.toFixed(0)} fps`, `The file plays ${(F.sensor / F.fileFps).toFixed(1)}× slower than real time, so Tracker will read ${F.fileFps.toFixed(0)} fps unless you change it. The converter can save it to play at ${F.sensor} fps instead (see the frame rate setting).`);
+  else if (F.sensor) add('ok', `Recorded at ${F.sensor} fps`, 'The file plays at the same rate it was recorded, so times will be right in Tracker.');
+  else add('info', 'Recording frame rate not stored', `The file plays at ${F.fileFps.toFixed(2)} fps. If you recorded in slow motion, check what frame rate the camera used.`);
+  if (F.shutter) add('info', `Shutter speed ${F.shutter} s`, 'Faster shutter speeds give less motion blur but a darker picture.');
+  if (V.hidden > 0) add('warn', `${V.hidden} hidden frames`, 'The file contains frames before the start that are hidden by a note in the file (this happens after quick trims in Photos or QuickTime). Programs handle hidden frames differently, which can cause stuttering or wrong frame numbers. The new file won\'t have them.');
+  if (V.reorder) add('info', 'Frames stored out of display order', 'This saves space, but it can make Tracker show frames out of order (the video jumps back and forward). The new file stores frames in display order.');
+  if (F.audio) add('info', 'Sound track', 'The new file will have no sound (Tracker doesn\'t need it).');
+  add(previewOK ? 'ok' : 'info', previewOK ? 'This browser can show the video' : 'This browser can\'t show the video', previewOK ? 'You can preview frames below, and the fast converter can probably be used.' : 'There will be no preview, and the converter will use ffmpeg (slower).');
+  $('checks').innerHTML = out.join('');
+}
+function setupOptions() {
+  const o = [], fr = F.fileFps ? Math.round(F.fileFps * 1000) / 1000 : 30;
+  if (F.sensor && Math.abs(F.sensor - fr) > 0.5) o.push(`<option value="${F.sensor}" selected>${F.sensor} fps: real speed (recommended for analysis)</option>`, `<option value="${fr}">${+fr.toFixed(3)} fps: same as the file now (slow motion)</option>`);
+  else o.push(`<option value="${nice(fr)}" selected>${nice(fr)} fps: same as the file</option>`);
+  $('outRate').innerHTML = o.join('');
+  $('tstart').max = $('tend').max = Math.max(0, F.n - 1); $('tstart').value = 0; $('tend').value = Math.max(0, F.n - 1);
+  $('slider').max = Math.max(0, F.n - 1);
+  $('prevBox').hidden = !previewOK; $('noPrev').hidden = previewOK;
+  updateTrimInfo();
+}
+const nice = r => { for (const s of [24, 25, 30, 48, 50, 60, 90, 100, 120, 240, 960]) if (Math.abs(r - s) / s < 0.003) return s; if (Math.abs(r - 29.97) < 0.01) return 29.97; if (Math.abs(r - 59.94) < 0.01) return 59.94; return +r.toFixed(3); };
+function trim() { const a = Math.max(0, Math.min(F.n - 1, +$('tstart').value | 0)), b = Math.max(a, Math.min(F.n - 1, +$('tend').value | 0)); return [a, b]; }
+function updateTrimInfo() {
+  if (!F || !F.n) return;
+  const [a, b] = trim(), r = +$('outRate').value;
+  $('trimInfo').textContent = `${b - a + 1} frames, ${((b - a + 1) / r).toFixed(3)} s at ${r} fps.`;
+  $('rateHint').textContent = F.sensor && Math.abs(F.sensor - F.fileFps) > 0.5 ? `Real speed means the new file plays at ${F.sensor} fps, so Tracker reads the right frame rate without changing Clip Settings.` : '';
+}
+
+/* ---------- preview ---------- */
+let cur = 0;
+async function showPreview(i) {
+  if (!previewOK || !F.n) return;
+  cur = Math.max(0, Math.min(F.n - 1, i | 0));
+  const T = F.video && !F.noTable ? F.video.T : null, dt = 1 / F.fileFps;
+  const t = T ? T[cur] + (cur + 1 < T.length ? (T[cur + 1] - T[cur]) / 2 : dt / 2) : (cur + 0.5) * dt;
+  await new Promise(res => { if (Math.abs(vid.currentTime - t) < 1e-6) return res(); vid.addEventListener('seeked', res, { once: true }); vid.currentTime = t; });
+  await new Promise(res => { if ('requestVideoFrameCallback' in vid) { vid.requestVideoFrameCallback(() => res()); setTimeout(res, 300); } else requestAnimationFrame(() => res()); });
+  const c = $('pv'), r = c.getBoundingClientRect(), d = devicePixelRatio || 1;
+  c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
+  const g = c.getContext('2d'), s = Math.min(c.width / vid.videoWidth, c.height / vid.videoHeight);
+  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg'); g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(vid, (c.width - vid.videoWidth * s) / 2, (c.height - vid.videoHeight * s) / 2, vid.videoWidth * s, vid.videoHeight * s);
+  $('slider').value = cur; $('pinfo').textContent = `frame ${cur} of ${F.n - 1}`;
+}
+
+/* ---------- progress ---------- */
+function setBar(f) { $('barFill').style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%'; }
+function setBusy(b) { busy = b; for (const id of ['go', 'file', 'tstart', 'tend', 'outRate', 'orient', 'quality', 'engine', 'setStart', 'setEnd']) $(id).disabled = b; $('stop').disabled = !b; }
+const loadScript = src => new Promise((res, rej) => { if ([...document.scripts].some(s => s.src === src)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(s); });
+
+/* ---------- fast path: the browser's own decoder and encoder ---------- */
+async function convertFast(opt) {
+  const V = F.video;
+  if (!V || !V.cfg || !('VideoDecoder' in window) || !('VideoEncoder' in window) || F.vfr) return { skip: 'not possible' };
+  const codec = codecString(V);
+  const dsup = await VideoDecoder.isConfigSupported({ codec, description: V.cfg, codedWidth: V.cw, codedHeight: V.ch }).catch(() => ({ supported: false }));
+  if (!dsup.supported) return { skip: 'this browser can\'t decode this format' };
+  const upright = opt.orient === 'upright' && V.rot % 360 !== 0;
+  const W = upright && V.rot % 180 ? V.ch : V.cw, H = upright && V.rot % 180 ? V.cw : V.ch;
+  const bitrate = Math.round(W * H * opt.rate * (opt.quality === 'high' ? 0.07 : 0.035));
+  let ecfg = null;
+  for (const c of ['avc1.640034', 'avc1.4D0034', 'avc1.420034', 'avc1.640033', 'avc1.64002A']) {
+    const cfg = { codec: c, width: W, height: H, bitrate, framerate: opt.rate, latencyMode: 'quality', avc: { format: 'avc' } };
+    const s = await VideoEncoder.isConfigSupported(cfg).catch(() => ({ supported: false }));
+    if (s.supported) { ecfg = cfg; break; }
+  }
+  if (!ecfg) return { skip: 'this browser can\'t encode H.264 at this size' };
+  await loadScript(MUXER_URL);
+  const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: opt.rate, rotation: upright ? 0 : (V.rot % 360) }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+  let err = null;
+  const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { err = e; } });
+  enc.configure(ecfg);
+  const [A, B] = opt.trim, total = B - A + 1, gop = Math.max(1, Math.round(opt.rate / 2));
+  const canvas = upright ? new OffscreenCanvas(W, H) : null, cctx = canvas && canvas.getContext('2d');
+  let done = 0;
+  const dec = new VideoDecoder({
+    output: frame => {
+      const k = Math.round(frame.timestamp) in tsRank ? tsRank[Math.round(frame.timestamp)] : -1;
+      if (k < A || k > B || err) { frame.close(); return; }
+      let f = frame;
+      if (upright) {
+        cctx.save(); cctx.translate(W / 2, H / 2); cctx.rotate(V.rot * Math.PI / 180); cctx.drawImage(frame, -V.cw / 2, -V.ch / 2, V.cw, V.ch); cctx.restore();
+        frame.close(); f = new VideoFrame(canvas, { timestamp: 0 });
+      }
+      const out = new VideoFrame(f, { timestamp: Math.round((k - A) * 1e6 / opt.rate), duration: Math.round(1e6 / opt.rate) });
+      f.close();
+      enc.encode(out, { keyFrame: (k - A) % gop === 0 }); out.close();
+      done++; setBar(done / total);
+    },
+    error: e => { err = e; }
+  });
+  dec.configure({ codec, description: V.cfg, codedWidth: V.cw, codedHeight: V.ch });
+  const tsRank = {}; V.shown.forEach((s, k) => { tsRank[Math.round(V.cts[s] * 1e6 / V.ts)] = k; });
+  // feed samples in decode order, from the key frame before the start to past the end
+  const sel = V.shown.slice(A, B + 1), minS = Math.min(...sel), maxS = Math.max(...sel);
+  let startS = 0; for (let s = 0; s <= minS; s++) if (V.sync.has(s)) startS = s;
+  for (let s = startS; s <= maxS; s++) {
+    if (stopReq || err) break;
+    const data = new Uint8Array(await F.file.slice(V.off[s], V.off[s] + V.size[s]).arrayBuffer());
+    dec.decode(new EncodedVideoChunk({ type: V.sync.has(s) ? 'key' : 'delta', timestamp: Math.round(V.cts[s] * 1e6 / V.ts), data }));
+    while ((dec.decodeQueueSize > 8 || enc.encodeQueueSize > 8) && !err) await new Promise(r => setTimeout(r, 5));
+    $('status').textContent = `Converting with your browser's video hardware… ${done} of ${total} frames`;
+  }
+  if (!stopReq && !err) await dec.flush().catch(e => { err = e; });
+  if (!stopReq && !err) await enc.flush().catch(e => { err = e; });
+  try { dec.close(); } catch (e) {} try { enc.close(); } catch (e) {}
+  if (stopReq) return { stopped: true };
+  if (err) return { skip: 'the browser reported an error (' + (err.message || err) + ')' };
+  if (done !== total) return { skip: `only ${done} of ${total} frames came out` };
+  muxer.finalize();
+  return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), frames: done, engine: 'browser' };
+}
+
+/* ---------- slow path: ffmpeg in WebAssembly ---------- */
+const WORKER_SRC = `
+let ff = null;
+self.onmessage = async e => {
+  const m = e.data;
+  try {
+    if (m.type === 'load') {
+      importScripts(m.core);
+      ff = await self.createFFmpegCore({ mainScriptUrlOrBlob: m.core + '#' + btoa(JSON.stringify({ wasmURL: m.wasm, workerURL: '' })) });
+      ff.setLogger(d => self.postMessage({ type: 'log', data: d }));
+      ff.setProgress(d => self.postMessage({ type: 'progress', data: d }));
+      self.postMessage({ type: 'loaded' });
+    } else if (m.type === 'run') {
+      ff.FS.writeFile('/in', new Uint8Array(m.data));
+      ff.exec(...m.args); const ret = ff.ret; ff.reset();
+      let out = null; try { out = ff.FS.readFile('/out.mp4'); ff.FS.unlink('/out.mp4'); } catch (x) {}
+      try { ff.FS.unlink('/in'); } catch (x) {}
+      self.postMessage({ type: 'done', ret, out }, out ? [out.buffer] : []);
+    }
+  } catch (err) { self.postMessage({ type: 'error', message: String(err && err.message || err) }); }
+};`;
+let ffWorker = null, ffReject = null;
+function ffCall(msg, onEvt, transfer) {
+  return new Promise((res, rej) => {
+    ffReject = rej;
+    ffWorker.onmessage = e => { const d = e.data; if (d.type === 'loaded' || d.type === 'done') res(d); else if (d.type === 'error') rej(new Error(d.message)); else onEvt && onEvt(d); };
+    ffWorker.onerror = e => rej(new Error(e.message || 'worker error'));
+    ffWorker.postMessage(msg, transfer || []);
+  });
+}
+async function convertFFmpeg(opt) {
+  if (!ffWorker) {
+    $('status').textContent = 'Downloading ffmpeg (about 30 MB, only the first time)…';
+    ffWorker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+    await ffCall({ type: 'load', core: FF_CORE, wasm: FF_WASM });
+  }
+  const [A, B] = opt.trim, total = B - A + 1, gop = Math.max(1, Math.round(opt.rate / 2));
+  const crf = opt.quality === 'high' ? 18 : 21;
+  const args = ['-hide_banner'];
+  if (opt.orient === 'keep') args.push('-noautorotate');
+  const keepRot = opt.orient === 'keep' && F.video && F.video.rot % 360;
+  args.push('-i', '/in', '-map', '0:v:0');
+  if (F.vfr) {
+    // real time is uneven: trim by time and let ffmpeg repeat or drop frames to keep time right
+    const T = F.video ? F.video.T : null, t0 = T ? T[A] : A / F.fileFps, t1 = T ? T[B] + 1 / F.fileFps : (B + 1) / F.fileFps;
+    args.push('-vf', `trim=start=${t0.toFixed(6)}:end=${t1.toFixed(6)},setpts=PTS-STARTPTS,fps=${opt.rate}`);
+  } else {
+    args.push('-vf', `select='between(n\\,${A}\\,${B})',setpts=N/(${opt.rate}*TB)`);
+  }
+  if (keepRot) args.push('-metadata:s:v:0', `rotate=${F.video.rot % 360}`);
+  args.push('-r', String(opt.rate), '-fps_mode', 'cfr', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(crf), '-bf', '0', '-g', String(gop), '-pix_fmt', 'yuv420p', '-an', '-movflags', '+faststart', '/out.mp4');
+  $('status').textContent = 'Converting with ffmpeg… (this can take a few minutes)';
+  const data = await F.file.arrayBuffer();
+  let lastFrame = 0;
+  const r = await ffCall({ type: 'run', data, args }, d => {
+    if (d.type === 'log') { const m = /frame=\s*(\d+)/.exec(d.data.message || ''); if (m) { lastFrame = +m[1]; setBar(lastFrame / total); $('status').textContent = `Converting with ffmpeg… ${lastFrame} of ${total} frames`; } }
+  }, [data]);
+  if (!r.out || !r.out.byteLength) throw new Error('ffmpeg did not produce a file');
+  return { blob: new Blob([r.out], { type: 'video/mp4' }), frames: null, engine: 'ffmpeg' };
+}
+
+/* ---------- check the new file ---------- */
+async function verify(blob) {
+  try {
+    const f = new File([blob], 'out.mp4'), top = await findTop(f), R = parseMovie(top.moov), V = R.video;
+    const d = []; for (let i = 1; i < V.T.length; i++) d.push(V.T[i] - V.T[i - 1]);
+    const m = median(d), even = d.every(x => Math.abs(x - m) < 0.005 * m);
+    return { n: V.T.length, fps: 1 / m, even, hidden: V.hidden, reorder: V.reorder, rot: V.rot, w: V.rot % 180 ? V.ch : V.cw, h: V.rot % 180 ? V.cw : V.ch };
+  } catch (e) { return null; }
+}
+
+/* ---------- convert ---------- */
+async function convert() {
+  if (!F || !F.n || busy) return;
+  setBusy(true); stopReq = false; setBar(0); $('dlRow').hidden = true;
+  const opt = { trim: trim(), rate: +$('outRate').value, orient: $('orient').value, quality: $('quality').value };
+  const t0 = performance.now();
+  let res = null, why = '';
+  try {
+    if ($('engine').value === 'auto') {
+      $('status').textContent = 'Trying your browser\'s video hardware…';
+      res = await convertFast(opt).catch(e => ({ skip: e.message }));
+      if (res && res.skip) { why = res.skip; res = null; }
+    }
+    if (!res && !stopReq) res = await convertFFmpeg(opt);
+  } catch (e) {
+    console.error(e); setBusy(false);
+    if (stopReq) { $('status').textContent = 'Stopped.'; setBar(0); return; }
+    $('status').textContent = 'The conversion failed: ' + (e.message || e) + '. If this keeps happening, try another browser (Chrome or Edge on a laptop) or a smaller clip.';
+    return;
+  }
+  setBusy(false);
+  if (!res || res.stopped || stopReq) { $('status').textContent = 'Stopped.'; setBar(0); return; }
+  setBar(1);
+  const v = await verify(res.blob);
+  if (outURL) URL.revokeObjectURL(outURL);
+  outURL = URL.createObjectURL(res.blob);
+  const name = F.name.replace(/\.[^.]+$/, '') + `_${nice(opt.rate)}fps_tracker.mp4`;
+  $('dlLink').href = outURL; $('dlLink').download = name; $('dlRow').hidden = false;
+  const secs = ((performance.now() - t0) / 1000).toFixed(0);
+  $('status').innerHTML = `Done in ${secs} s using ${res.engine === 'browser' ? 'your browser\'s video hardware' : 'ffmpeg' + (why ? ` (the fast way wasn't possible: ${why})` : '')}. ` +
+    (v ? `New file: ${v.n} frames, ${v.w} × ${v.h} px, ${nice(v.fps)} fps, ${v.even ? 'evenly spaced' : '<b>not evenly spaced</b>'}, ${v.hidden ? v.hidden + ' hidden frames' : 'no hidden frames'}, ${(res.blob.size / 1e6).toFixed(1)} MB.` : `${(res.blob.size / 1e6).toFixed(1)} MB.`) +
+    ` In Tracker, check that Clip Settings shows ${nice(opt.rate)} fps.`;
+}
+
+/* ---------- wiring ---------- */
+$('file').addEventListener('change', e => loadFile(e.target.files[0]));
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+document.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+$('go').onclick = convert;
+$('stop').onclick = () => { stopReq = true; if (ffWorker && busy) { ffWorker.terminate(); ffWorker = null; if (ffReject) ffReject(new Error('stopped')); } };
+['tstart', 'tend', 'outRate'].forEach(id => $(id).addEventListener('change', updateTrimInfo));
+$('slider').addEventListener('input', () => showPreview(+$('slider').value));
+$('prev').onclick = () => showPreview(cur - 1); $('next').onclick = () => showPreview(cur + 1);
+$('prev10').onclick = () => showPreview(cur - 10); $('next10').onclick = () => showPreview(cur + 10);
+$('setStart').onclick = () => { $('tstart').value = cur; if (+$('tend').value < cur) $('tend').value = cur; updateTrimInfo(); };
+$('setEnd').onclick = () => { $('tend').value = cur; if (+$('tstart').value > cur) $('tstart').value = cur; updateTrimInfo(); };
+document.addEventListener('keydown', e => {
+  if (!previewOK || busy) return; const tg = e.target.tagName; if ((tg === 'INPUT' && !['range', 'radio', 'checkbox'].includes(e.target.type)) || tg === 'SELECT') return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); showPreview(cur + (e.shiftKey ? 10 : 1)); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); showPreview(cur - (e.shiftKey ? 10 : 1)); }
+});
+window.__CV = { F: () => F, loadFile, convert, verify };
+})();
+
+</script>
+</body>
+</html>
