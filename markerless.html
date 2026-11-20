@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markerless Motion Capture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one working column. Load file, check chart, drag a window, read the table. */
+:root {
+  --bg: #f1f4f6;
+  --surface: #ffffff;
+  --ink: #14202b;
+  --muted: #566574;
+  --line: #d5dce2;
+  --accent: #0b6e79;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(11, 110, 121, 0.13);
+  --sx: #c8372d;
+  --sy: #1f8a52;
+  --sz: #2b62cf;
+  --sr: #14202b;
+  --cur: #c26a12;
+  --warn-bg: #fff3d6;
+  --warn-ink: #6b4500;
+  --grid: #e3e8ec;
+  --f-display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e161c;
+    --surface: #152028;
+    --ink: #e6edf2;
+    --muted: #94a5b3;
+    --line: #2a3a46;
+    --accent: #4cc2cf;
+    --accent-ink: #08262b;
+    --accent-soft: rgba(76, 194, 207, 0.2);
+    --sx: #ff7a6e;
+    --sy: #5fd08e;
+    --sz: #7aa2ff;
+    --sr: #e6edf2;
+    --cur: #f2a65a;
+    --warn-bg: #3a2e12;
+    --warn-ink: #f2d38a;
+    --grid: #22303b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e161c;
+  --surface: #152028;
+  --ink: #e6edf2;
+  --muted: #94a5b3;
+  --line: #2a3a46;
+  --accent: #4cc2cf;
+  --accent-ink: #08262b;
+  --accent-soft: rgba(76, 194, 207, 0.2);
+  --sx: #ff7a6e;
+  --sy: #5fd08e;
+  --sz: #7aa2ff;
+  --sr: #e6edf2;
+  --cur: #f2a65a;
+  --warn-bg: #3a2e12;
+  --warn-ink: #f2d38a;
+  --grid: #22303b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: 28px; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-weight: 600; font-size: 17px; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 62ch; margin-top: 4px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+button, .btn {
+  font: inherit; font-weight: 500; cursor: pointer;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px;
+}
+button:hover, .btn:hover { border-color: var(--accent); }
+button.primary, .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, canvas:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+input[type="number"], select {
+  font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0;
+}
+input[type="number"] { width: 104px; font-family: var(--f-mono); }
+input[type="text"] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; width: 200px; }
+.hint { color: var(--muted); font-size: 12px; max-width: 46ch; }
+.mini { position: relative; height: 200px; width: 100%; }
+.mini canvas { cursor: default; }
+.btn.file { display: inline-block; }
+[hidden] { display: none !important; }
+label.field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
+label.field select { max-width: 100%; }
+.drop {
+  border: 1.5px dashed var(--line); border-radius: 8px; padding: 14px;
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+}
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.pill { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); }
+.notes { display: flex; flex-direction: column; gap: 6px; }
+.note { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+.err { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 10px; font-weight: 500; }
+details { border-top: 1px solid var(--line); padding-top: 10px; }
+details.acc { border-top: 0; padding-top: 0; }
+details.acc > summary { font-family: var(--f-display); font-weight: 600; font-size: 17px; }
+.acc-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+details summary { cursor: pointer; font-weight: 600; }
+.grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.scroll { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: 0.03em; }
+td { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+td:first-child { font-family: var(--f-body); font-weight: 600; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; background: var(--c); }
+table.preview td, table.preview th { font-size: 12px; padding: 4px 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px 3px 9px; cursor: pointer; font-weight: 500; }
+.chip input { accent-color: var(--c); margin: 0; }
+.chip .sw { margin: 0; }
+.chart-wrap { position: relative; height: 340px; width: 100%; }
+.fftbox { display: flex; flex-wrap: wrap; gap: 12px; }
+.fftbox > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; min-width: 190px; background: var(--bg); }
+.fftbox .fl { display: block; font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
+.fftbox .fv { display: block; font-family: var(--f-mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stab { position: relative; width: 100%; max-width: 500px; aspect-ratio: 1 / 1; margin: 0 auto; }
+.ovlist { display: flex; flex-direction: column; gap: 6px; }
+.ovrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+.ovrow input[type="text"] { width: 170px; }
+.ovrow .meta { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
+.ovrow button { padding: 3px 9px; }
+canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: crosshair; }
+.readout { min-height: 22px; overflow-wrap: anywhere; font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg label { padding: 6px 11px; cursor: pointer; font-weight: 500; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--accent); color: var(--accent-ink); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.formulas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 20px; margin-top: 10px; }
+.formulas div { min-width: 0; }
+.formulas b { display: block; }
+.formulas .mono { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+#copybox { display: none; flex-direction: column; gap: 6px; }
+#copybox textarea { width: 100%; height: 110px; font-family: var(--f-mono); font-size: 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+#toast { min-height: 20px; font-size: 13px; color: var(--accent); font-weight: 500; }
+@media (max-width: 520px) {
+  h1 { font-size: 24px; }
+  .chart-wrap { height: 280px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+@media (max-width: 640px) { .readout { min-height: 40px; } }
+
+.vidwrap { position: relative; width: 100%; height: min(78vh, 920px); min-height: 320px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+.vidwrap canvas { touch-action: none; cursor: crosshair; }
+.vidempty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+.vidempty[hidden] { display: none; }
+.zoombar { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.zoombar button { padding: 4px 10px; min-width: 34px; background: var(--surface); }
+.chip input.mname { border: 0; background: transparent; color: inherit; font: inherit; width: 7.5em; padding: 0; }
+.chip input.mname:focus { outline: 1px dashed var(--accent); }
+input[type=range] { accent-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Markerless Motion Capture</h1>
+    <p class="lede">Open a video of a movement filmed from the side. A pose model finds the joints in every frame, with no markers, and works out joint angles, segment angles, the centre of mass, and their velocities and accelerations. Everything runs in your browser: your video is not uploaded.</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-load">
+    <h2 id="h-load">1. Load your video</h2>
+    <div class="drop" id="drop">
+      <label class="btn primary" for="file">Choose video</label>
+      <input type="file" id="file" accept="video/*,.mov,.mp4,.m4v,.webm" hidden>
+      <span class="muted small">or drop a video file here (.mp4 or .mov, recorded in H.264)</span>
+    </div>
+    <div class="grid-fields">
+      <label class="field">Recorded at (frames per second)
+        <input type="number" id="recfps" min="1" step="1">
+      </label>
+    </div>
+    <p class="hint" style="max-width:70ch">This is read from the file for videos from Blackmagic Camera. Otherwise, type the frame rate you set in the camera app (for example 120 or 240 for slow motion). Every time, velocity and acceleration depends on it.</p>
+    <p class="small" id="vinfo" aria-live="polite"></p>
+    <div id="vnotes" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-vid">
+    <h2 id="h-vid">2. Video, Trim and Calibrate</h2>
+    <div class="row">
+      <span class="small muted">Clicking on the video will</span>
+      <div class="seg" role="radiogroup" aria-label="Tool">
+        <label><input type="radio" name="tool" value="none" checked>Do nothing</label>
+        <label><input type="radio" name="tool" value="cal">Calibrate</label>
+        <label><input type="radio" name="tool" value="origin">Set the origin</label>
+      </div>
+    </div>
+    <div class="row" id="calRow" hidden>
+      <span class="small">Click both ends of an object of known length (in the same plane as the movement), then type its length:</span>
+      <label class="field">Length (m)<input type="number" id="callen" value="1.000" min="0" step="0.001"></label>
+    </div>
+    <p class="small mono" id="calinfo">Not calibrated: positions are in pixels.</p>
+    <div class="vidwrap" id="vidwrap">
+      <canvas id="cv" tabindex="0" role="img" aria-label="Video frame with the body points found by the model. Drag to move around; scroll to zoom."></canvas>
+      <div class="vidempty" id="vidempty">Load a video in section 1.</div>
+      <div class="zoombar">
+        <button type="button" id="zin" title="Zoom in">+</button>
+        <button type="button" id="zout" title="Zoom out">&minus;</button>
+        <button type="button" id="zfit" title="Fit the whole frame">Fit</button>
+      </div>
+    </div>
+    <div class="readout" id="readout">Drag to move around. Scroll (or pinch) to zoom.</div>
+    <div class="row">
+      <button type="button" id="first" title="Start of the clip">|&#9664;</button>
+      <button type="button" id="prev10" title="Back 10 frames (Shift + Left arrow)">&#9664;&#9664;</button>
+      <button type="button" id="prev" title="Back 1 frame (Left arrow)">&#9664;</button>
+      <button type="button" id="play" title="Play / pause">Play</button>
+      <button type="button" id="next" title="Forward 1 frame (Right arrow)">&#9654;</button>
+      <button type="button" id="next10" title="Forward 10 frames (Shift + Right arrow)">&#9654;&#9654;</button>
+      <button type="button" id="last" title="End of the clip">&#9654;|</button>
+      <span class="mono small" id="frameinfo"></span>
+    </div>
+    <input type="range" id="slider" min="0" max="0" value="0" step="1" style="width:100%">
+    <div class="row">
+      <label class="field">Start frame<input type="number" id="tstart" min="0" step="1"></label>
+      <label class="field">End frame<input type="number" id="tend" min="0" step="1"></label>
+      <button type="button" id="setStart">Start here</button>
+      <button type="button" id="setEnd">End here</button>
+      <span class="small muted">Only frames from start to end are analysed. Time 0 is the start frame.</span>
+    </div>
+    <div class="row">
+      <label class="row small muted" style="gap:6px"><input type="checkbox" id="shSkel" checked>Skeleton</label>
+      <label class="row small muted" style="gap:6px"><input type="checkbox" id="shAng" checked>Joint angles</label>
+      <label class="row small muted" style="gap:6px"><input type="checkbox" id="shCom" checked>Centre of mass</label>
+      <label class="row small muted" style="gap:6px"><input type="checkbox" id="shFilt" checked>Draw filtered points</label>
+      <button type="button" id="snap">Save this frame as an image</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-ml">
+    <h2 id="h-ml">3. Find the Body</h2>
+    <p class="small muted" style="max-width:75ch">MediaPipe Pose (from Google) finds 33 points on the body in each frame. The first time, it downloads the model (about 6 to 30 MB) and then runs on your computer.</p>
+    <div class="grid-fields">
+      <label class="field">Model
+        <select id="mpModel"><option value="lite">Lite (fastest)</option><option value="full">Full</option><option value="heavy" selected>Heavy (most accurate)</option></select>
+      </label>
+      <label class="field">Side of the body to analyse
+        <select id="mpSide"><option value="auto" selected>The side facing the camera</option><option value="left">Left</option><option value="right">Right</option></select>
+      </label>
+      <label class="field">Leave out points with visibility below
+        <input type="number" id="visMin" min="0" max="1" step="0.05" value="0.5">
+      </label>
+    </div>
+    <div class="row">
+      <button type="button" class="primary" id="mpRun">Find the body</button>
+      <button type="button" id="mpStop" disabled>Stop</button>
+    </div>
+    <p class="small" id="mpstatus" aria-live="polite"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-kin">
+    <h2 id="h-kin">4. Kinematics</h2>
+    <div class="grid-fields">
+      <label class="field">Low-pass filter cutoff (Hz)
+        <input type="number" id="fc" min="0" step="0.5" value="6">
+      </label>
+      <label class="field">Graph
+        <select id="series"></select>
+      </label>
+    </div>
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Quantity">
+        <label><input type="radio" name="qty" value="0" checked>Position or angle</label>
+        <label><input type="radio" name="qty" value="1">Velocity</label>
+        <label><input type="radio" name="qty" value="2">Acceleration</label>
+      </div>
+      <label class="row small muted" style="gap:6px"><input type="checkbox" id="shRaw" checked>Also show the unfiltered data</label>
+    </div>
+    <div class="mini" style="height:280px"><canvas id="cg" role="img" aria-label="Graph of the chosen quantity against time. Click to go to that frame."></canvas></div>
+    <div class="readout" id="gread"></div>
+    <div class="fftbox" aria-live="polite">
+      <div><span class="fl">This frame</span><span class="fv" id="kNow">&ndash;</span></div>
+      <div><span class="fl">Minimum (time)</span><span class="fv" id="kMin">&ndash;</span></div>
+      <div><span class="fl">Maximum (time)</span><span class="fv" id="kMax">&ndash;</span></div>
+      <div><span class="fl">Range</span><span class="fv" id="kRange">&ndash;</span></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-exp">
+    <h2 id="h-exp">5. Export</h2>
+    <p class="small muted">One row per frame from start to end: time, the x and y of each point (metres if calibrated, otherwise pixels, with y up from the origin), joint and segment angles, and the centre of mass. It opens in Excel and in Angular Kinematics Analysis.</p>
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Filtered or unfiltered">
+        <label><input type="radio" name="xf" value="f" checked>Filtered</label>
+        <label><input type="radio" name="xf" value="r">Unfiltered</label>
+      </div>
+      <label class="row small muted" style="gap:6px"><input type="checkbox" id="xVel">Include velocities and accelerations</label>
+      <label class="row small muted" style="gap:6px"><input type="checkbox" id="xVis">Include visibility</label>
+    </div>
+    <div class="row">
+      <button type="button" class="primary" id="dl">Download (.csv)</button>
+      <button type="button" id="cp">Copy to paste into Excel</button>
+    </div>
+    <div id="toast" aria-live="polite"></div>
+    <div id="copybox">
+      <p class="small muted">Your browser blocked automatic copying. The text is selected below. Press Ctrl+C (Cmd+C on a Mac), then paste it into Excel.</p>
+      <textarea id="copytext" readonly></textarea>
+    </div>
+  </section>
+
+  <p class="small muted" style="margin:0">Pose model: MediaPipe Pose Landmarker (Google, Apache 2.0).</p>
+  <p class="small muted" style="margin:0">Centre of mass from segment parameters in Winter (2009), Biomechanics and Motor Control of Human Movement.</p>
+  <p class="small muted" style="margin:0">Your video is analysed on your own computer. Nothing is uploaded.</p>
+</div>
+<video id="vid" muted playsinline preload="auto" style="display:none"></video>
+
+<script>
+"use strict";
+(function () {
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
+
+/* ---------- state ---------- */
+const V = { name: '', url: null, w: 0, h: 0, T: [], n: 0, fileFps: 30, recFps: 30, fpsSource: '', start: 0, end: 0, cur: 0, ready: false };
+let view = { s: 1, x: 0, y: 0 };
+let calib = { p1: null, p2: null, len: 1 };
+let origin = null;
+let tracking = false, stopReq = false, playing = false, seekToken = 0;
+let RAW = {};          // RAW[frame] = Float32Array(33*3): x px, y px, visibility
+let side = 'right', facing = 1, K = null;   // K = computed kinematics
+
+/* ---------- body model ---------- */
+// near-side landmark indices [left, right]
+const PTS = [
+  ['Ear', 7, 8], ['Shoulder', 11, 12], ['Elbow', 13, 14], ['Wrist', 15, 16], ['Hand', 19, 20],
+  ['Hip', 23, 24], ['Knee', 25, 26], ['Ankle', 27, 28], ['Heel', 29, 30], ['Toe', 31, 32]];
+const P = Object.fromEntries(PTS.map((p, k) => [p[0], k]));
+const JOINT_ANGLES = [['Shoulder', 'Hip', 'Shoulder', 'Elbow'], ['Elbow', 'Shoulder', 'Elbow', 'Wrist'], ['Hip', 'Shoulder', 'Hip', 'Knee'], ['Knee', 'Hip', 'Knee', 'Ankle'], ['Ankle', 'Knee', 'Ankle', 'Toe']];
+// segment angle from vertical: [name, from, to, reference ('up'|'down')]; positive = 'to' end in front
+const SEG_ANGLES = [['Trunk', 'Hip', 'Shoulder', 'up'], ['Upper arm', 'Shoulder', 'Elbow', 'down'], ['Thigh', 'Hip', 'Knee', 'down'], ['Shank', 'Ankle', 'Knee', 'up'], ['Foot', 'Heel', 'Toe', 'fwd']];
+// Winter (2009) segment mass fractions and centre-of-mass locations (from the first point)
+const SEGS = [['Ear', 'Ear', 1, 0.081], ['Hip', 'Shoulder', 0.5, 0.497], ['Shoulder', 'Elbow', 0.436, 0.028 * 2], ['Elbow', 'Wrist', 0.430, 0.016 * 2],
+  ['Wrist', 'Hand', 0.506, 0.006 * 2], ['Hip', 'Knee', 0.433, 0.100 * 2], ['Knee', 'Ankle', 0.433, 0.0465 * 2], ['Ankle', 'Toe', 0.5, 0.0145 * 2]];
+const CONN = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [27, 29], [29, 31], [27, 31], [24, 26], [26, 28], [28, 30], [30, 32], [28, 32], [7, 11], [8, 12], [15, 19], [16, 20]];
+const MP_VER = '1.2.2';
+const MP_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+const MP_MODEL_URLS = n => [`models/pose_landmarker_${n}.task`, `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${n}/float16/1/pose_landmarker_${n}.task`];
+let mp = null, mpLib = null, mpFileset = null, mpTs = 0;
+
+const child = (dv, b, type) => boxes(dv, b.start, b.end).find(x => x.type === type);
+const toCanvas = (x, y) => [(x - view.x) * view.s, (y - view.y) * view.s];
+const toImage = (cx, cy) => [view.x + cx / view.s, view.y + cy / view.s];
+async function readBytes(file, a, b) { return new DataView(await file.slice(a, b).arrayBuffer()); }
+async function findMoov(file) {
+  let pos = 0; const size = file.size;
+  while (pos + 8 <= size) {
+    const h = await readBytes(file, pos, Math.min(size, pos + 16));
+    let len = h.getUint32(0); const type = String.fromCharCode(h.getUint8(4), h.getUint8(5), h.getUint8(6), h.getUint8(7));
+    let hdr = 8;
+    if (len === 1) { len = Number(h.getBigUint64(8)); hdr = 16; } else if (len === 0) len = size - pos;
+    if (len < 8) return null;
+    if (type === 'moov') return new DataView(await file.slice(pos, pos + len).arrayBuffer());
+    pos += len;
+  }
+  return null;
+}
+function boxes(dv, start, end) {
+  const out = []; let p = start;
+  while (p + 8 <= end) {
+    let len = dv.getUint32(p); const type = String.fromCharCode(dv.getUint8(p + 4), dv.getUint8(p + 5), dv.getUint8(p + 6), dv.getUint8(p + 7));
+    let hdr = 8;
+    if (len === 1) { len = Number(dv.getBigUint64(p + 8)); hdr = 16; } else if (len === 0) len = end - p;
+    if (len < hdr || p + len > end) break;
+    out.push({ type, start: p + hdr, end: p + len });
+    p += len;
+  }
+  return out;
+}
+function parseMoov(dv) {
+  const moov = { start: 8, end: dv.byteLength };
+  const top = boxes(dv, moov.start, moov.end);
+  const mvhd = top.find(b => b.type === 'mvhd');
+  const movieTS = mvhd ? dv.getUint32(mvhd.start + (dv.getUint8(mvhd.start) === 1 ? 20 : 12)) : 1000;
+  let res = null;
+  for (const trak of top.filter(b => b.type === 'trak')) {
+    const mdia = child(dv, trak, 'mdia'); if (!mdia) continue;
+    const hdlr = child(dv, mdia, 'hdlr'); if (!hdlr) continue;
+    const ht = String.fromCharCode(dv.getUint8(hdlr.start + 8), dv.getUint8(hdlr.start + 9), dv.getUint8(hdlr.start + 10), dv.getUint8(hdlr.start + 11));
+    if (ht !== 'vide') continue;
+    const mdhd = child(dv, mdia, 'mdhd'); const v1 = dv.getUint8(mdhd.start) === 1;
+    const ts = dv.getUint32(mdhd.start + (v1 ? 20 : 12));
+    const stbl = child(dv, child(dv, mdia, 'minf'), 'stbl');
+    const stts = child(dv, stbl, 'stts'); const ctts = child(dv, stbl, 'ctts');
+    const dts = []; let t = 0;
+    let n = dv.getUint32(stts.start + 4), p = stts.start + 8;
+    for (let i = 0; i < n; i++, p += 8) { const c = dv.getUint32(p), d = dv.getUint32(p + 4); for (let k = 0; k < c; k++) { dts.push(t); t += d; } }
+    const cts = dts.slice();
+    if (ctts) {
+      const ver = dv.getUint8(ctts.start); n = dv.getUint32(ctts.start + 4); p = ctts.start + 8; let j = 0;
+      for (let i = 0; i < n; i++, p += 8) { const c = dv.getUint32(p), o = ver === 1 ? dv.getInt32(p + 4) : dv.getUint32(p + 4); for (let k = 0; k < c && j < cts.length; k++) cts[j++] += o; }
+    }
+    // edit list
+    const edits = [];
+    const edts = child(dv, trak, 'edts');
+    if (edts) { const elst = child(dv, edts, 'elst'); if (elst) {
+      const ver = dv.getUint8(elst.start); n = dv.getUint32(elst.start + 4); p = elst.start + 8;
+      for (let i = 0; i < n; i++) {
+        if (ver === 1) { edits.push({ dur: Number(dv.getBigUint64(p)), mt: Number(dv.getBigInt64(p + 8)) }); p += 20; }
+        else { edits.push({ dur: dv.getUint32(p), mt: dv.getInt32(p + 4) }); p += 12; }
+      }
+    } }
+    let times = [];
+    if (!edits.length) times = cts.map(c => c / ts);
+    else {
+      let offset = 0;
+      for (const e of edits) {
+        const segDur = e.dur / movieTS;
+        if (e.mt < 0) { offset += segDur; continue; }
+        const a = e.mt, b = e.mt + segDur * ts + 1e-6;
+        for (const c of cts) if (c >= a - 1e-6 && c < b) times.push(offset + (c - a) / ts);
+        offset += segDur;
+      }
+    }
+    times.sort((a, b) => a - b);
+    res = { times, ts };
+    break;
+  }
+  return res;
+}
+function findMetaValue(dv, wanted) {
+  // QuickTime 'mdta' keys + ilst, in any meta box inside moov
+  const found = [];
+  (function walk(s, e, depth) {
+    for (const b of boxes(dv, s, e)) {
+      if (b.type === 'meta') {
+        let st = b.start;
+        const t4 = String.fromCharCode(dv.getUint8(st + 4), dv.getUint8(st + 5), dv.getUint8(st + 6), dv.getUint8(st + 7));
+        if (!/^[a-z0-9 ©]{4}$/i.test(t4)) st += 4; // ISO 'meta' is a full box (version/flags); QuickTime's is not
+        const kids = boxes(dv, st, b.end);
+        const keys = kids.find(k => k.type === 'keys'), ilst = kids.find(k => k.type === 'ilst');
+        if (keys && ilst) {
+          const names = []; let p = keys.start + 8; const n = dv.getUint32(keys.start + 4);
+          for (let i = 0; i < n && p < keys.end; i++) {
+            const sz = dv.getUint32(p); let s2 = '';
+            for (let q = p + 8; q < p + sz; q++) s2 += String.fromCharCode(dv.getUint8(q));
+            names.push(s2); p += sz;
+          }
+          for (const it of boxes(dv, ilst.start, ilst.end)) {
+            const idx = dv.getUint32(it.start - 4) - 1, name = names[idx];
+            if (name !== wanted) continue;
+            const d = boxes(dv, it.start, it.end).find(x => x.type === 'data'); if (!d) continue;
+            const typ = dv.getUint32(d.start) & 0xffffff, vs = d.start + 8, len = d.end - vs;
+            let val = null;
+            if (typ === 1) { let s3 = ''; for (let q = vs; q < d.end; q++) s3 += String.fromCharCode(dv.getUint8(q)); val = parseFloat(s3); }
+            else if (typ === 23) val = dv.getFloat32(vs);
+            else if (typ === 24) val = dv.getFloat64(vs);
+            else if (typ === 21 || typ === 22) val = len === 1 ? dv.getUint8(vs) : len === 2 ? dv.getInt16(vs) : len === 4 ? dv.getInt32(vs) : Number(dv.getBigInt64(vs));
+            if (isFinite(val)) found.push(val);
+          }
+        }
+      } else if (['udta', 'trak', 'moov'].includes(b.type) && depth < 3) walk(b.start, b.end, depth + 1);
+    }
+  })(8, dv.byteLength, 0);
+  return found.length ? found[0] : null;
+}
+function median(a) { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; }
+async function measureTimes() {
+  const ts = [];
+  if (!('requestVideoFrameCallback' in vid)) { const f = 30; return Array.from({ length: Math.floor(vid.duration * f) }, (_, i) => i / f); }
+  await new Promise(res => {
+    let cnt = 0;
+    const cb = (now, md) => { ts.push(md.mediaTime); if (++cnt < 40 && !vid.ended) vid.requestVideoFrameCallback(cb); else { vid.pause(); res(); } };
+    vid.requestVideoFrameCallback(cb); vid.playbackRate = 1; vid.play().catch(res);
+  });
+  const d = []; for (let i = 1; i < ts.length; i++) if (ts[i] > ts[i - 1]) d.push(ts[i] - ts[i - 1]);
+  const dt = d.length ? median(d) : 1 / 30;
+  return Array.from({ length: Math.floor(vid.duration / dt) }, (_, i) => i * dt);
+}
+async function alignTimes() {
+  // line our frame times up with the browser's own timeline (edit lists can shift them slightly)
+  if (!('requestVideoFrameCallback' in vid) || V.n < 3) return;
+  const k = Math.min(5, V.n - 2), dt = V.T[k + 1] - V.T[k];
+  const md = await new Promise(res => {
+    vid.requestVideoFrameCallback((now, m) => res(m));
+    vid.currentTime = V.T[k] + dt * 0.5;
+    setTimeout(() => res(null), 1500);
+  });
+  if (!md) return;
+  let best = 0, bd = 1e9; for (let j = 0; j < V.n; j++) { const d = Math.abs(V.T[j] - md.mediaTime); if (d < bd) { bd = d; best = j; } }
+  const off = md.mediaTime - V.T[k];
+  if (Math.abs(off) < dt * 0.45) V.T = V.T.map(t => t + off);
+}
+function frameAtTime(t) { let lo = 0, hi = V.n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (V.T[m] <= t + 1e-4) lo = m; else hi = m - 1; } return lo; }
+function nearestFrame(t) { const i = frameAtTime(t); return i + 1 < V.n && Math.abs(V.T[i + 1] - t) < Math.abs(V.T[i] - t) ? i + 1 : i; }
+function seekTime(i) { const a = V.T[i], b = i + 1 < V.n ? V.T[i + 1] : a + 1 / V.fileFps; return a + (b - a) * 0.5; }
+function waitFrame() {
+  return new Promise(res => {
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    if ('requestVideoFrameCallback' in vid) vid.requestVideoFrameCallback(() => fin());
+    else requestAnimationFrame(() => requestAnimationFrame(fin));
+    setTimeout(fin, 400);
+  });
+}
+async function gotoFrame(i, opts = {}) {
+  if (!V.ready) return;
+  i = Math.max(0, Math.min(V.n - 1, Math.round(i)));
+  const tok = ++seekToken; V.cur = i;
+  const t = seekTime(i);
+  if (Math.abs(vid.currentTime - t) > 1e-6) {
+    const p = new Promise(res => vid.addEventListener('seeked', res, { once: true }));
+    const w = waitFrame();
+    vid.currentTime = t;
+    await p; await w;
+  }
+  if (tok !== seekToken && !opts.force) return false;
+  if (!opts.noDraw) draw();
+  return true;
+}
+function resize() {
+  const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+}
+function fit() {
+  resize(); if (!V.w) return;
+  const d = devicePixelRatio || 1, cw = cv.width / d, ch = cv.height / d;
+  view.s = Math.min(cw / V.w, ch / V.h);
+  view.x = (V.w - cw / view.s) / 2; view.y = (V.h - ch / view.s) / 2;
+  draw();
+}
+function zoomAt(f, cx, cy) {
+  const ix = view.x + cx / view.s, iy = view.y + cy / view.s;
+  view.s = Math.max(0.05, Math.min(40, view.s * f));
+  view.x = ix - cx / view.s; view.y = iy - cy / view.s; draw();
+}
+async function runFrames(from, to, step, opts = {}) {
+  let i = from, stopped = false, rate = opts.rate || 1, tShow = 0;
+  const progress = () => { const t = performance.now(); if (t - tShow > 150) { tShow = t; draw(); if (opts.onProgress) opts.onProgress(i); } };
+  const useRVFC = 'requestVideoFrameCallback' in vid;
+  let seekOnly = !useRVFC;
+  while (i < to && !stopReq && !stopped) {
+    if (!seekOnly) {
+      let good = 0;
+      const why = await new Promise(resolve0 => {
+        let done = false, dog = null;
+        const onEnded = () => resolve('gap');
+        const resolve = v => { if (done) return; done = true; clearTimeout(dog); vid.removeEventListener('ended', onEnded); vid.pause(); resolve0(v); };
+        // if the video ends or stalls before the next frame arrives, fetch it by seeking instead
+        const pet = () => { clearTimeout(dog); dog = setTimeout(() => resolve('gap'), 6000); };
+        const cb = (now, md) => {
+          if (done) return;
+          pet();
+          if (stopReq) return resolve('stop');
+          const idx = nearestFrame(md.mediaTime);
+          if (idx <= i) { vid.requestVideoFrameCallback(cb); return; }
+          if (idx > i + 1) return resolve('gap');
+          i = idx;
+          if (step(i)) { stopped = true; return resolve('done'); }
+          if (i >= to) return resolve('done');
+          if (++good > 60 && rate < (opts.maxRate || 2)) { rate = Math.min(opts.maxRate || 2, rate * 2); try { vid.playbackRate = rate; } catch (e) {} good = 0; }
+          progress(); pet(); vid.requestVideoFrameCallback(cb);
+        };
+        try { vid.playbackRate = rate; } catch (e) { rate = 1; }
+        vid.addEventListener('ended', onEnded);
+        pet();
+        vid.requestVideoFrameCallback(cb);
+        vid.play().catch(() => resolve('noplay'));
+      });
+      if (why === 'done' || why === 'stop') break;
+      if (why === 'gap' || why === 'noplay') {
+        // a frame was skipped: slow down, and fetch the missing frame directly
+        rate = Math.max(0.0625, rate / 2); // browsers don't play slower than 1/16 speed
+        if (why === 'noplay') seekOnly = true;
+        await gotoFrame(i + 1, { force: true, noDraw: true }); i++;
+        if (step(i)) { stopped = true; break; }
+        progress();
+      }
+    } else {
+      i++;
+      await gotoFrame(i, { force: true, noDraw: true });
+      if (step(i)) { stopped = true; break; }
+      progress();
+      await new Promise(r => setTimeout(r, 0));
+    }
+  }
+  vid.pause(); vid.playbackRate = 1;
+  return { i, stopped };
+}
+function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r || 1))), f = r / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+async function fetchModel(name) {
+  for (const u of MP_MODEL_URLS(name)) {
+    try { const r = await fetch(u); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch (e) { /* try the next place */ }
+  }
+  throw new Error('model download failed');
+}
+async function getLandmarker(name) {
+  if (mp && mp.name === name) return mp.lm;
+  if (mp) { try { mp.lm.close(); } catch (e) {} mp = null; }
+  $('mpstatus').textContent = 'Loading MediaPipe…';
+  if (!mpLib) mpLib = await import(MP_CDN + '/vision_bundle.mjs');
+  if (!mpFileset) mpFileset = await mpLib.FilesetResolver.forVisionTasks(MP_CDN + '/wasm');
+  $('mpstatus').textContent = `Downloading the ${name} model…`;
+  const buf = await fetchModel(name);
+  let lm = null;
+  for (const delegate of ['GPU', 'CPU']) {
+    try {
+      lm = await mpLib.PoseLandmarker.createFromOptions(mpFileset, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      break;
+    } catch (e) { console.warn('PoseLandmarker ' + delegate, e); }
+  }
+  if (!lm) throw new Error('could not start the model');
+  mp = { name, lm };
+  return lm;
+}
+
+
+/* ---------- loading ---------- */
+function note(html) { $('vnotes').innerHTML += `<div class="note">${html}</div>`; }
+async function loadFile(file) {
+  if (!file) return;
+  stopReq = true; stopPlay();
+  $('vnotes').innerHTML = ''; $('vinfo').textContent = 'Reading the video…';
+  V.ready = false; V.name = file.name; RAW = {}; K = null;
+  let times = null, sensor = null;
+  try {
+    const moov = await findMoov(file);
+    if (moov) { const r = parseMoov(moov); if (r && r.times.length > 2) times = r.times; sensor = findMetaValue(moov, 'com.blackmagic-design.sensorFPS'); }
+  } catch (e) { console.warn('parse', e); }
+  if (V.url) URL.revokeObjectURL(V.url);
+  V.url = URL.createObjectURL(file);
+  vid.src = V.url;
+  try {
+    await new Promise((res, rej) => {
+      const ok = () => { cleanup(); if (!vid.videoWidth) rej(new Error('no video')); else res(); }, bad = () => { cleanup(); rej(new Error('decode')); };
+      const cleanup = () => { vid.removeEventListener('loadeddata', ok); vid.removeEventListener('error', bad); };
+      vid.addEventListener('loadeddata', ok); vid.addEventListener('error', bad);
+      setTimeout(bad, 20000);
+    });
+  } catch (e) {
+    $('vinfo').textContent = '';
+    note('This browser can\'t play this video. Videos from iPhones are often in HEVC (H.265), which some browsers can\'t open. Record in <b>H.264</b> (in Blackmagic Camera, choose H.264 as the codec), or try another browser such as Safari.');
+    return;
+  }
+  if (!times) { times = await measureTimes(); note('Could not read the frame times from this file, so they were estimated. Check the frame rate.'); }
+  const dur = vid.duration;
+  times = times.filter(t => t >= -1e-6 && t < dur - 1e-4);
+  V.T = times; V.n = times.length;
+  const dts = []; for (let i = 1; i < times.length; i++) dts.push(times[i] - times[i - 1]);
+  V.fileFps = 1 / median(dts);
+  // phones store frame times rounded to the file's time units, so a few frames look slightly short or long;
+  // if every gap is within 10% of the typical gap, treat the frame rate as constant
+  { const m = median(dts); V.cfr = dts.every(d => Math.abs(d - m) < 0.1 * m); V.odd = dts.filter(d => Math.abs(d - m) > 0.02 * m).length; }
+  V.w = vid.videoWidth; V.h = vid.videoHeight;
+  await alignTimes();
+  V.fpsSource = sensor ? 'meta' : '';
+  V.recFps = sensor || Math.round(V.fileFps * 100) / 100;
+  $('recfps').value = +V.recFps.toFixed(2);
+  V.start = 0; V.end = V.n - 1; V.cur = 0;
+  $('slider').max = V.n - 1; $('tstart').max = $('tend').max = V.n - 1;
+  $('tstart').value = 0; $('tend').value = V.n - 1;
+  calib = { p1: null, p2: null, len: +$('callen').value || 1 }; origin = null;
+  V.ready = true; $('vidempty').hidden = true;
+  $('mpstatus').textContent = 'Press "Find the body" to run the model on the frames from start to end.';
+  updateInfo(); updateCal(); fit(); await gotoFrame(0); refresh();
+}
+function updateInfo() {
+  if (!V.n) return;
+  const k = V.fileFps / V.recFps, fileDur = V.T[V.n - 1] - V.T[0] + 1 / V.fileFps;
+  let s = `${V.name}: ${V.w} × ${V.h} px, ${V.n} frames. The file plays at ${V.fileFps.toFixed(2)} frames per second (${fileDur.toFixed(2)} s).`;
+  if (Math.abs(k - 1) > 0.02) s += ` Recorded at ${V.recFps} fps, so it is ${(1 / k).toFixed(1)}× slow motion: the clip covers ${(fileDur * k).toFixed(2)} s of real time, and one frame is ${(1000 / V.recFps).toFixed(2)} ms.`;
+  else s += ` One frame is ${(1000 / V.recFps).toFixed(2)} ms.`;
+  if (V.fpsSource === 'meta') s += ' (The recording frame rate was read from the file.)';
+  if (V.cfr && V.odd) s += ` ${V.odd} frame time${V.odd > 1 ? 's are' : ' is'} slightly off because of rounding in the file; these are ignored and the frames are treated as evenly spaced.`;
+  else if (!V.cfr) s += ' Warning: the frames are not evenly spaced (variable frame rate), so each frame\'s own time is used.';
+  $('vinfo').textContent = s;
+}
+const realT = i => V.cfr ? (i - V.start) / V.recFps : (V.T[i] - V.T[V.start]) * (V.fileFps / V.recFps);
+
+/* ---------- drawing the video ---------- */
+function draw() {
+  const d = devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = css('--bg'); ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!V.ready) return;
+  ctx.setTransform(d * view.s, 0, 0, d * view.s, -view.x * view.s * d, -view.y * view.s * d);
+  ctx.imageSmoothingEnabled = view.s < 2;
+  ctx.drawImage(vid, 0, 0, V.w, V.h);
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  drawOverlay(ctx, (x, y) => toCanvas(x, y), 1);
+  $('slider').value = V.cur;
+  $('frameinfo').textContent = `frame ${V.cur} of ${V.n - 1} · t = ${realT(V.cur).toFixed(4)} s`;
+  updateNow(); drawGraph();
+}
+function drawOverlay(g, tc, k) {
+  const i = V.cur;
+  if (origin) {
+    const [ox, oy] = tc(origin.x, origin.y);
+    g.strokeStyle = '#ff00ff'; g.lineWidth = 1.5 * k;
+    g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + 50 * k, oy); g.moveTo(ox, oy); g.lineTo(ox, oy - 50 * k); g.stroke();
+  }
+  if (calib.p1) {
+    const a = tc(calib.p1.x, calib.p1.y), b = calib.p2 ? tc(calib.p2.x, calib.p2.y) : a;
+    g.strokeStyle = '#00c8ff'; g.lineWidth = 2 * k;
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    for (const p of [a, b]) { g.beginPath(); g.arc(p[0], p[1], 5 * k, 0, 7); g.stroke(); }
+  }
+  const raw = RAW[i]; if (!raw) return;
+  if ($('shSkel').checked) {
+    g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1.5 * k;
+    for (const [p, q] of CONN) { const A = tc(raw[3 * p], raw[3 * p + 1]), B = tc(raw[3 * q], raw[3 * q + 1]); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); }
+  }
+  // near-side points (filtered if available and in range)
+  const j = K && i >= K.i0 && i <= K.i1 ? i - K.i0 : -1;
+  const usef = $('shFilt').checked && j >= 0;
+  const pt = name => {
+    if (usef) { const s = K.pos[name]; const x = s.fx[j], y = s.fy[j]; return isFinite(x) ? fromWorld(x, y) : null; }
+    const idx = PTS[P[name]][side === 'left' ? 1 : 2]; return raw[3 * idx + 2] >= +$('visMin').value ? [raw[3 * idx], raw[3 * idx + 1]] : null;
+  };
+  const acc = css('--accent');
+  g.strokeStyle = acc; g.lineWidth = 3 * k;
+  for (const [a, b] of [['Ear', 'Shoulder'], ['Shoulder', 'Elbow'], ['Elbow', 'Wrist'], ['Wrist', 'Hand'], ['Shoulder', 'Hip'], ['Hip', 'Knee'], ['Knee', 'Ankle'], ['Ankle', 'Heel'], ['Heel', 'Toe'], ['Ankle', 'Toe']]) {
+    const A = pt(a), B = pt(b); if (!A || !B) continue;
+    const a2 = tc(A[0], A[1]), b2 = tc(B[0], B[1]); g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke();
+  }
+  g.fillStyle = '#fff';
+  for (const [name] of PTS) { const A = pt(name); if (!A) continue; const c = tc(A[0], A[1]); g.beginPath(); g.arc(c[0], c[1], 4 * k, 0, 7); g.fill(); g.strokeStyle = acc; g.lineWidth = 1.5 * k; g.stroke(); }
+  if ($('shAng').checked && j >= 0) {
+    g.font = `600 ${13 * k}px ${css('--f-mono')}`;
+    for (const [name, , v] of JOINT_ANGLES) {
+      const a = (usef ? K.ang[name].f : K.ang[name].r)[j], A = pt(v); if (!isFinite(a) || !A) continue;
+      const c = tc(A[0], A[1]), txt = a.toFixed(0) + '°', tw = g.measureText(txt).width;
+      const dx = facing > 0 ? -tw - 16 * k : 10 * k;
+      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(c[0] + dx - 4 * k, c[1] - 16 * k, tw + 8 * k, 18 * k);
+      g.fillStyle = '#fff'; g.fillText(txt, c[0] + dx, c[1] - 2 * k);
+    }
+  }
+  if ($('shCom').checked && j >= 0) {
+    const s = K.pos['Centre of mass'], x = usef ? s.fx[j] : s.rx[j], y = usef ? s.fy[j] : s.ry[j];
+    if (isFinite(x)) {
+      const A = fromWorld(x, y), c = tc(A[0], A[1]), r = 9 * k;
+      g.fillStyle = '#000'; g.beginPath(); g.arc(c[0], c[1], r, 0, 7); g.fill();
+      g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(c[0], c[1]); g.arc(c[0], c[1], r, -Math.PI / 2, 0); g.lineTo(c[0], c[1]); g.fill();
+      g.beginPath(); g.moveTo(c[0], c[1]); g.arc(c[0], c[1], r, Math.PI / 2, Math.PI); g.lineTo(c[0], c[1]); g.fill();
+      g.strokeStyle = '#ffd400'; g.lineWidth = 1.5 * k; g.beginPath(); g.arc(c[0], c[1], r, 0, 7); g.stroke();
+    }
+  }
+}
+
+/* ---------- calibration and coordinates ---------- */
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function scale() { return calib.p1 && calib.p2 && dist(calib.p1, calib.p2) > 0 && calib.len > 0 ? calib.len / dist(calib.p1, calib.p2) : null; }
+function unit() { return scale() ? 'm' : 'px'; }
+function toWorld(x, y) { const o = origin || { x: 0, y: V.h }, s = scale() || 1; return [(x - o.x) * s, (o.y - y) * s]; }
+function fromWorld(X, Y) { const o = origin || { x: 0, y: V.h }, s = scale() || 1; return [o.x + X / s, o.y - Y / s]; }
+function updateCal() {
+  calib.len = +$('callen').value;
+  const s = scale();
+  $('calinfo').textContent = s ? `Calibrated: ${dist(calib.p1, calib.p2).toFixed(1)} px = ${calib.len} m, so 1 px = ${(s * 1000).toFixed(3)} mm. Positions are in metres.` : (calib.p1 && !calib.p2 ? 'Now click the other end.' : 'Not calibrated: positions are in pixels.');
+}
+function tool() { return document.querySelector('input[name=tool]:checked').value; }
+function clickAt(x, y) {
+  const t = tool();
+  if (t === 'cal') {
+    if (!calib.p1) calib.p1 = { x, y };
+    else if (!calib.p2) calib.p2 = { x, y };
+    else if (dist(calib.p1, { x, y }) < dist(calib.p2, { x, y })) calib.p1 = { x, y }; else calib.p2 = { x, y };
+    updateCal(); compute(); draw();
+  } else if (t === 'origin') { origin = { x, y }; compute(); draw(); }
+}
+
+/* ---------- MediaPipe ---------- */
+const mpCanvas = document.createElement('canvas');
+const mpCtx = mpCanvas.getContext('2d');
+function mpDetect(lm, i) {
+  const sc = Math.min(1, 1280 / Math.max(V.w, V.h));
+  const w = Math.round(V.w * sc), h = Math.round(V.h * sc);
+  if (mpCanvas.width !== w || mpCanvas.height !== h) { mpCanvas.width = w; mpCanvas.height = h; }
+  mpCtx.drawImage(vid, 0, 0, w, h);
+  mpTs += 1000 / V.recFps;
+  const res = lm.detectForVideo(mpCanvas, Math.round(mpTs * 1000) / 1000);
+  const L = res.landmarks && res.landmarks[0];
+  if (!L) { delete RAW[i]; return; }
+  const a = new Float32Array(33 * 3);
+  for (let k = 0; k < 33; k++) { a[3 * k] = L[k].x * V.w; a[3 * k + 1] = L[k].y * V.h; a[3 * k + 2] = L[k].visibility ?? 1; }
+  RAW[i] = a;
+}
+function setBusy(b) {
+  for (const id of ['first', 'prev', 'prev10', 'next', 'next10', 'last', 'play', 'setStart', 'setEnd', 'mpRun', 'file']) $(id).disabled = b;
+  $('mpStop').disabled = !b; $('slider').disabled = b;
+}
+async function runModel() {
+  if (!V.ready || tracking) return;
+  stopPlay(); tracking = true; stopReq = false; setBusy(true);
+  let lm;
+  try { lm = await getLandmarker($('mpModel').value); }
+  catch (e) {
+    tracking = false; setBusy(false);
+    $('mpstatus').textContent = 'Could not load MediaPipe. It needs an internet connection the first time (cdn.jsdelivr.net and storage.googleapis.com). Check your connection and try again.';
+    return;
+  }
+  for (let i = V.start; i <= V.end; i++) delete RAW[i];
+  mpTs += 10000;
+  const t0 = performance.now();
+  await gotoFrame(V.start, { force: true, noDraw: true });
+  mpDetect(lm, V.start);
+  let r;
+  try {
+    r = await runFrames(V.start, V.end, i => { mpDetect(lm, i); return false; },
+      { rate: 0.5, maxRate: 2, onProgress: i => { $('mpstatus').textContent = `Finding the body… frame ${i} of ${V.end}`; } });
+  } catch (e) { console.error(e); r = { i: V.cur }; stopReq = true; }
+  tracking = false; setBusy(false);
+  const found = Object.keys(RAW).filter(k => +k >= V.start && +k <= V.end).length, all = V.end - V.start + 1;
+  compute();
+  await gotoFrame(V.start, { force: true });
+  $('mpstatus').textContent = (stopReq ? `Stopped at frame ${r.i}. ` : '') +
+    `Found a body in ${found} of ${all} frames (${((performance.now() - t0) / 1000).toFixed(0)} s). Analysing the ${side} side; the person faces ${facing > 0 ? 'right' : 'left'} in the video.` +
+    (found < all ? ' Short gaps are filled in; longer gaps are left empty.' : '');
+}
+
+/* ---------- kinematics ---------- */
+function bw(x, fc, fs) {
+  // zero-lag 2nd-order Butterworth, applied forward and backward; cutoff corrected for the two passes
+  const n = x.length; if (!fc || fc <= 0 || n < 4) return x.slice();
+  const fcc = Math.min(fc / 0.802, fs * 0.45);
+  const wc = Math.tan(Math.PI * fcc / fs), k = Math.SQRT2, nn = 1 / (1 + k * wc + wc * wc);
+  const b0 = wc * wc * nn, b1 = 2 * b0, b2 = b0, a1 = 2 * (wc * wc - 1) * nn, a2 = (1 - k * wc + wc * wc) * nn;
+  const pass = s => { const y = new Array(s.length); let x1 = s[0], x2 = s[0], y1 = s[0], y2 = s[0]; for (let i = 0; i < s.length; i++) { const v = b0 * s[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; y[i] = v; x2 = x1; x1 = s[i]; y2 = y1; y1 = v; } return y; };
+  const p = Math.min(n - 1, Math.max(10, Math.round(2 * fs / fc)));
+  const e = []; for (let i = p; i >= 1; i--) e.push(2 * x[0] - x[i]); for (let i = 0; i < n; i++) e.push(x[i]); for (let i = 1; i <= p; i++) e.push(2 * x[n - 1] - x[n - 1 - i]);
+  let y = pass(e); y.reverse(); y = pass(y); y.reverse();
+  return y.slice(p, p + n);
+}
+function filterGappy(x, fc, fs, maxGap) {
+  // fill short gaps by straight lines, filter each continuous run, put long gaps back
+  const n = x.length, f = new Array(n).fill(NaN), filled = x.slice();
+  let i = 0;
+  while (i < n) {
+    if (isFinite(x[i])) { i++; continue; }
+    let j = i; while (j < n && !isFinite(x[j])) j++;
+    if (i > 0 && j < n && j - i <= maxGap) for (let k = i; k < j; k++) filled[k] = x[i - 1] + (x[j] - x[i - 1]) * (k - i + 1) / (j - i + 1);
+    i = j;
+  }
+  i = 0;
+  while (i < n) {
+    if (!isFinite(filled[i])) { i++; continue; }
+    let j = i; while (j < n && isFinite(filled[j])) j++;
+    const seg = bw(filled.slice(i, j), fc, fs);
+    for (let k = i; k < j; k++) f[k] = seg[k - i];
+    i = j;
+  }
+  return { f, filled };
+}
+function deriv(x, t) {
+  const n = x.length, d = new Array(n).fill(NaN);
+  for (let i = 1; i < n - 1; i++) if (isFinite(x[i + 1]) && isFinite(x[i - 1])) d[i] = (x[i + 1] - x[i - 1]) / (t[i + 1] - t[i - 1]);
+  return d;
+}
+function angle3(ax, ay, vx, vy, bx, by) {
+  const ux = ax - vx, uy = ay - vy, wx = bx - vx, wy = by - vy;
+  return Math.atan2(Math.abs(ux * wy - uy * wx), ux * wx + uy * wy) * 180 / Math.PI;
+}
+function segAngle(x1, y1, x2, y2, ref) {
+  const dx = (x2 - x1) * facing, dy = y2 - y1;
+  if (ref === 'up') return Math.atan2(dx, dy) * 180 / Math.PI;
+  if (ref === 'down') return Math.atan2(dx, -dy) * 180 / Math.PI;
+  return Math.atan2(dy, dx) * 180 / Math.PI; // foot: from horizontal, toe up = positive
+}
+function compute() {
+  K = null;
+  const i0 = V.start, i1 = V.end, n = i1 - i0 + 1;
+  if (!V.ready || n < 3) return;
+  const frames = []; for (let i = i0; i <= i1; i++) frames.push(i);
+  if (!frames.some(i => RAW[i])) { fillSeries(); draw(); return; }
+  // side and facing direction
+  let sideSel = $('mpSide').value;
+  if (sideSel === 'auto') {
+    let l = 0, r = 0;
+    for (const i of frames) { const a = RAW[i]; if (!a) continue; for (const k of [5, 6, 7]) { l += a[3 * PTS[k][1] + 2]; r += a[3 * PTS[k][2] + 2]; } }
+    sideSel = l >= r ? 'left' : 'right';
+  }
+  side = sideSel;
+  const ci = side === 'left' ? 1 : 2, vmin = +$('visMin').value;
+  const fd = []; for (const i of frames) { const a = RAW[i]; if (!a) continue; const h = PTS[P.Heel][ci], t = PTS[P.Toe][ci], s = PTS[P.Shoulder][ci], no = 0; fd.push(Math.sign((a[3 * t] - a[3 * h]) || (a[3 * no] - a[3 * s]))); }
+  facing = (fd.reduce((p, c) => p + c, 0) >= 0) ? 1 : -1;
+  const t = frames.map(i => realT(i));
+  const fs = V.recFps, fc = +$('fc').value || 0, maxGap = Math.max(2, Math.round(0.1 * fs));
+  const pos = {};
+  for (const [name, li, ri] of PTS) {
+    const idx = side === 'left' ? li : ri, rx = [], ry = [], vis = [];
+    for (const i of frames) {
+      const a = RAW[i];
+      if (a && a[3 * idx + 2] >= vmin) { const w = toWorld(a[3 * idx], a[3 * idx + 1]); rx.push(w[0]); ry.push(w[1]); }
+      else { rx.push(NaN); ry.push(NaN); }
+      vis.push(a ? a[3 * idx + 2] : NaN);
+    }
+    const fx = filterGappy(rx, fc, fs, maxGap), fy = filterGappy(ry, fc, fs, maxGap);
+    pos[name] = { rx, ry, fx: fx.f, fy: fy.f, vis };
+  }
+  // centre of mass from segments (near side used for both limbs)
+  const com = which => {
+    const X = new Array(n).fill(NaN), Y = new Array(n).fill(NaN);
+    for (let j = 0; j < n; j++) {
+      let sx = 0, sy = 0, sm = 0, ok = true;
+      for (const [a, b, f, m] of SEGS) {
+        const A = pos[a], B = pos[b];
+        const ax = which ? A.fx[j] : A.rx[j], ay = which ? A.fy[j] : A.ry[j], bx = which ? B.fx[j] : B.rx[j], by = which ? B.fy[j] : B.ry[j];
+        if (!isFinite(ax) || !isFinite(bx)) { ok = false; break; }
+        sx += m * (ax + f * (bx - ax)); sy += m * (ay + f * (by - ay)); sm += m;
+      }
+      if (ok) { X[j] = sx / sm; Y[j] = sy / sm; }
+    }
+    return [X, Y];
+  };
+  const [crx, cry] = com(false), [cfx, cfy] = com(true);
+  pos['Centre of mass'] = { rx: crx, ry: cry, fx: cfx, fy: cfy, vis: new Array(n).fill(NaN) };
+  const ang = {};
+  for (const [name, a, v, b] of JOINT_ANGLES) {
+    const mk = which => Array.from({ length: n }, (_, j) => {
+      const A = pos[a], Vv = pos[v], B = pos[b];
+      const g = (S, c) => which ? S['f' + c][j] : S['r' + c][j];
+      return angle3(g(A, 'x'), g(A, 'y'), g(Vv, 'x'), g(Vv, 'y'), g(B, 'x'), g(B, 'y'));
+    });
+    ang[name] = { r: mk(false), f: mk(true), kind: 'joint' };
+  }
+  for (const [name, a, b, ref] of SEG_ANGLES) {
+    const mk = which => Array.from({ length: n }, (_, j) => {
+      const A = pos[a], B = pos[b], g = (S, c) => which ? S['f' + c][j] : S['r' + c][j];
+      return segAngle(g(A, 'x'), g(A, 'y'), g(B, 'x'), g(B, 'y'), ref);
+    });
+    ang[name + ' segment'] = { r: mk(false), f: mk(true), kind: 'seg' };
+  }
+  K = { i0, i1, n, t, pos, ang, fc };
+  fillSeries();
+  draw();
+}
+
+/* ---------- graph ---------- */
+function seriesList() {
+  const L = [];
+  for (const [n] of JOINT_ANGLES) L.push({ id: 'a:' + n, label: `${n} angle`, group: 'Joint angles' });
+  L.push({ id: 'x:Centre of mass', label: 'Centre of mass x (horizontal)', group: 'Centre of mass' });
+  L.push({ id: 'y:Centre of mass', label: 'Centre of mass y (vertical)', group: 'Centre of mass' });
+  return L;
+}
+function fillSeries() {
+  const sel = $('series'), keep = sel.value || 'a:Knee';
+  if (sel.options.length) return;
+  const groups = {};
+  for (const s of seriesList()) (groups[s.group] = groups[s.group] || []).push(s);
+  sel.innerHTML = Object.entries(groups).map(([g, a]) => `<optgroup label="${g}">${a.map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>`).join('');
+  sel.value = keep;
+}
+function getSeries(id, filtered, q) {
+  if (!K) return null;
+  const [kind, name] = [id.slice(0, 1), id.slice(2)];
+  let y, units;
+  if (kind === 'a') { y = filtered ? K.ang[name].f : K.ang[name].r; units = ['°', '°/s', '°/s²']; }
+  else { const s = K.pos[name]; y = kind === 'x' ? (filtered ? s.fx : s.rx) : (filtered ? s.fy : s.ry); const u = unit(); units = [u, u + '/s', u + '/s²']; }
+  for (let k = 0; k < q; k++) y = deriv(y, K.t);
+  return { y, unit: units[q] };
+}
+let gGeo = null;
+function qty() { return +document.querySelector('input[name=qty]:checked').value; }
+function drawGraph() {
+  const c = $('cg'), r = c.getBoundingClientRect(), d = devicePixelRatio || 1;
+  c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  const W = r.width, H = r.height; g.clearRect(0, 0, W, H); gGeo = null;
+  if (!K) { g.fillStyle = css('--muted'); g.font = '13px ' + css('--f-body'); g.fillText(V.ready ? 'Run "Find the body" to see the kinematics.' : '', 12, 24); return; }
+  const id = $('series').value, q = qty(), F = getSeries(id, true, q), R = $('shRaw').checked ? getSeries(id, false, q) : null;
+  const L = 58, Rm = 12, T = 12, B = 40, pw = W - L - Rm, ph = H - T - B;
+  const vals = [...F.y, ...(R ? R.y : [])].filter(isFinite);
+  if (!vals.length) { g.fillStyle = css('--muted'); g.fillText('No data for this series.', 12, 24); return; }
+  // robust range: unfiltered derivatives can be huge, so scale mostly to the filtered line
+  let lo = Math.min(...F.y.filter(isFinite)), hi = Math.max(...F.y.filter(isFinite));
+  if (R && q === 0) { lo = Math.min(lo, ...R.y.filter(isFinite)); hi = Math.max(hi, ...R.y.filter(isFinite)); }
+  if (R && q > 0) { const span = hi - lo || 1; lo -= span * 0.5; hi += span * 0.5; }
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const t1 = K.t[K.n - 1] || 1;
+  const X = tt => L + tt / t1 * pw, Y = v => T + (hi - v) / (hi - lo) * ph;
+  gGeo = { L, pw, t1 };
+  g.font = '11px ' + css('--f-mono'); g.fillStyle = css('--muted'); g.strokeStyle = css('--grid'); g.lineWidth = 1;
+  const st = niceStep((hi - lo) / 5);
+  for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - Rm, Y(v)); g.stroke(); g.textAlign = 'right'; g.fillText(+v.toPrecision(4) + '', L - 6, Y(v) + 4); }
+  const ts = niceStep(t1 / 6);
+  for (let tt = 0; tt <= t1 + 1e-9; tt += ts) { g.textAlign = 'center'; g.fillText(+tt.toFixed(3) + '', X(tt), H - 22); }
+  g.fillText('Time (s)', L + pw / 2, H - 4);
+  g.save(); g.translate(12, T + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(F.unit, 0, 0); g.restore();
+  if (lo < 0 && hi > 0) { g.strokeStyle = css('--muted'); g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - Rm, Y(0)); g.stroke(); }
+  g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+  const line = (y, color, w) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); let pen = false; for (let j = 0; j < K.n; j++) { if (!isFinite(y[j])) { pen = false; continue; } const x = X(K.t[j]), yy = Y(y[j]); if (pen) g.lineTo(x, yy); else g.moveTo(x, yy); pen = true; } g.stroke(); };
+  if (R) line(R.y, css('--muted'), 1);
+  line(F.y, css('--accent'), 2);
+  const j = V.cur - K.i0;
+  if (j >= 0 && j < K.n) { g.strokeStyle = css('--cur'); g.lineWidth = 1.5; const x = X(K.t[j]); g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke(); }
+  g.restore();
+  // summary
+  let mi = -1, ma = -1;
+  for (let k = 0; k < K.n; k++) if (isFinite(F.y[k])) { if (mi < 0 || F.y[k] < F.y[mi]) mi = k; if (ma < 0 || F.y[k] > F.y[ma]) ma = k; }
+  const fmt = v => isFinite(v) ? (+v.toPrecision(4)).toString() + ' ' + F.unit : '–';
+  $('kMin').textContent = mi >= 0 ? `${fmt(F.y[mi])} (${K.t[mi].toFixed(3)} s)` : '–';
+  $('kMax').textContent = ma >= 0 ? `${fmt(F.y[ma])} (${K.t[ma].toFixed(3)} s)` : '–';
+  $('kRange').textContent = mi >= 0 ? fmt(F.y[ma] - F.y[mi]) : '–';
+  $('kNow').textContent = j >= 0 && j < K.n ? fmt(F.y[j]) : '–';
+  $('gread').textContent = `${$('series').selectedOptions[0].text}, ${['position or angle', 'velocity', 'acceleration'][q]} (filtered at ${K.fc || 'no'} Hz${R ? '; grey = unfiltered' : ''})`;
+}
+function updateNow() { /* values are refreshed in drawGraph */ }
+$('cg').addEventListener('click', e => {
+  if (!gGeo || !K) return;
+  const r = $('cg').getBoundingClientRect(), tt = (e.clientX - r.left - gGeo.L) / gGeo.pw * gGeo.t1;
+  let best = 0, bd = 1e9; for (let j = 0; j < K.n; j++) { const d = Math.abs(K.t[j] - tt); if (d < bd) { bd = d; best = j; } }
+  gotoFrame(K.i0 + best);
+});
+
+/* ---------- export ---------- */
+function exportRows(delim) {
+  if (!K) return null;
+  const f = document.querySelector('input[name=xf]:checked').value === 'f', vel = $('xVel').checked, visC = $('xVis').checked, u = unit();
+  const head = ['t (s)', 'frame'], cols = [];
+  const add = (h, arr, dp) => { head.push(h); cols.push([arr, dp]); };
+  const dp = scale() ? 5 : 2;
+  for (const [name] of JOINT_ANGLES) { const y = f ? K.ang[name].f : K.ang[name].r; add(`θ ${name.toLowerCase()} (deg)`, y, 2); if (vel) { const w = deriv(y, K.t); add(`ω ${name.toLowerCase()} (deg/s)`, w, 2); add(`α ${name.toLowerCase()} (deg/s2)`, deriv(w, K.t), 1); } }
+  for (const [name] of SEG_ANGLES) { const y = f ? K.ang[name + ' segment'].f : K.ang[name + ' segment'].r; add(`${name.toLowerCase()} segment angle (deg)`, y, 2); if (vel) { const w = deriv(y, K.t); add(`${name.toLowerCase()} segment ω (deg/s)`, w, 2); } }
+  for (const name of ['Centre of mass', ...PTS.map(p => p[0])]) {
+    const s = K.pos[name], x = f ? s.fx : s.rx, y = f ? s.fy : s.ry, nm = name === 'Centre of mass' ? 'CoM' : name.toLowerCase();
+    add(`${nm} x (${u})`, x, dp); add(`${nm} y (${u})`, y, dp);
+    if (vel) { const vx = deriv(x, K.t), vy = deriv(y, K.t); add(`${nm} vx (${u}/s)`, vx, dp); add(`${nm} vy (${u}/s)`, vy, dp); add(`${nm} ax (${u}/s2)`, deriv(vx, K.t), 3); add(`${nm} ay (${u}/s2)`, deriv(vy, K.t), 3); }
+    if (visC && name !== 'Centre of mass') add(`${nm} visibility`, s.vis, 3);
+  }
+  const lines = [
+    `# Markerless motion capture (MediaPipe Pose ${$('mpModel').value}): ${V.name}`,
+    `# recorded at ${V.recFps} fps; file plays at ${V.fileFps.toFixed(3)} fps; frames ${K.i0} to ${K.i1}; ${side} side; facing ${facing > 0 ? 'right' : 'left'}`,
+    `# ${f ? `filtered: zero-lag Butterworth low-pass at ${K.fc} Hz` : 'unfiltered'}; ` + (scale() ? `calibration ${dist(calib.p1, calib.p2).toFixed(2)} px = ${calib.len} m` : 'not calibrated: positions in pixels'),
+    head.join(delim)];
+  for (let j = 0; j < K.n; j++) {
+    const row = [K.t[j].toFixed(5), K.i0 + j];
+    for (const [arr, d] of cols) row.push(isFinite(arr[j]) ? arr[j].toFixed(d) : '');
+    lines.push(row.join(delim));
+  }
+  return lines.join('\n') + '\n';
+}
+$('dl').onclick = () => {
+  const txt = exportRows(','); if (!txt) { $('toast').textContent = 'Run "Find the body" first.'; return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv' }));
+  a.download = (V.name.replace(/\.[^.]+$/, '') || 'video') + '_markerless.csv'; a.click();
+  $('toast').textContent = `Saved ${K.n} frames.`;
+};
+$('cp').onclick = () => {
+  const t = exportRows('\t'); if (!t) { $('toast').textContent = 'Run "Find the body" first.'; return; }
+  const txt = t.split('\n').filter(l => !l.startsWith('#')).join('\n');
+  const fb = () => { $('copybox').style.display = 'flex'; const ta = $('copytext'); ta.value = txt; ta.focus(); ta.select(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { $('copybox').style.display = 'none'; $('toast').textContent = 'Copied. Paste into Excel.'; }, fb); else fb();
+};
+$('snap').onclick = () => {
+  if (!V.ready) return;
+  const c = document.createElement('canvas'); c.width = V.w; c.height = V.h;
+  const g = c.getContext('2d'); g.drawImage(vid, 0, 0, V.w, V.h);
+  drawOverlay(g, (x, y) => [x, y], Math.max(1, V.w / 700));
+  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (V.name.replace(/\.[^.]+$/, '') || 'video') + `_frame${V.cur}.png`; a.click(); });
+};
+
+/* ---------- playback ---------- */
+function stopPlay() { if (!playing) return; playing = false; vid.pause(); $('play').textContent = 'Play'; gotoFrame(V.cur); }
+function startPlay() {
+  if (!V.ready || tracking) return;
+  if (V.cur >= V.end) V.cur = V.start;
+  playing = true; $('play').textContent = 'Pause';
+  vid.currentTime = seekTime(V.cur); vid.playbackRate = 1;
+  const tick = (now, md) => {
+    if (!playing) return;
+    V.cur = nearestFrame(md && md.mediaTime != null ? md.mediaTime : vid.currentTime);
+    if (V.cur >= V.end) { V.cur = V.end; stopPlay(); return; }
+    draw();
+    if ('requestVideoFrameCallback' in vid) vid.requestVideoFrameCallback(tick); else requestAnimationFrame(tick);
+  };
+  vid.play().then(() => { if ('requestVideoFrameCallback' in vid) vid.requestVideoFrameCallback(tick); else requestAnimationFrame(tick); }).catch(() => { playing = false; $('play').textContent = 'Play'; });
+}
+
+/* ---------- interaction ---------- */
+let ptr = null;
+cv.addEventListener('pointerdown', e => { if (!V.ready) return; cv.setPointerCapture(e.pointerId); ptr = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; });
+cv.addEventListener('pointermove', e => {
+  if (V.ready) {
+    const r = cv.getBoundingClientRect(), [ix, iy] = toImage(e.clientX - r.left, e.clientY - r.top), [X, Y] = toWorld(ix, iy);
+    $('readout').textContent = `x = ${X.toFixed(scale() ? 3 : 0)} ${unit()}, y = ${Y.toFixed(scale() ? 3 : 0)} ${unit()} (pixel ${ix.toFixed(0)}, ${iy.toFixed(0)})`;
+  }
+  if (!ptr) return;
+  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
+  if (!ptr.moved && Math.hypot(dx, dy) > 5) ptr.moved = true;
+  if (ptr.moved) { view.x = ptr.vx - dx / view.s; view.y = ptr.vy - dy / view.s; draw(); }
+});
+cv.addEventListener('pointerup', e => {
+  if (!ptr) return; const p = ptr; ptr = null;
+  if (p.moved || tracking || playing) return;
+  const r = cv.getBoundingClientRect(), [ix, iy] = toImage(e.clientX - r.left, e.clientY - r.top);
+  if (ix < 0 || iy < 0 || ix > V.w || iy > V.h) return;
+  clickAt(ix, iy);
+});
+cv.addEventListener('wheel', e => { if (!V.ready) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+
+function refresh() { compute(); }
+$('file').addEventListener('change', e => loadFile(e.target.files[0]));
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+document.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+$('recfps').addEventListener('change', () => { const v = +$('recfps').value; if (v > 0) { V.recFps = v; V.fpsSource = ''; updateInfo(); compute(); } });
+document.querySelectorAll('input[name=tool]').forEach(r => r.addEventListener('change', () => { $('calRow').hidden = tool() !== 'cal'; }));
+$('callen').addEventListener('input', () => { updateCal(); compute(); });
+['mpSide', 'visMin', 'fc'].forEach(id => $(id).addEventListener('change', compute));
+['series', 'shRaw'].forEach(id => $(id).addEventListener('change', drawGraph));
+document.querySelectorAll('input[name=qty]').forEach(r => r.addEventListener('change', drawGraph));
+['shSkel', 'shAng', 'shCom', 'shFilt'].forEach(id => $(id).addEventListener('change', draw));
+$('first').onclick = () => gotoFrame(V.start);
+$('last').onclick = () => gotoFrame(V.end);
+$('prev').onclick = () => gotoFrame(V.cur - 1);
+$('next').onclick = () => gotoFrame(V.cur + 1);
+$('prev10').onclick = () => gotoFrame(V.cur - 10);
+$('next10').onclick = () => gotoFrame(V.cur + 10);
+$('play').onclick = () => playing ? stopPlay() : startPlay();
+$('slider').addEventListener('input', () => gotoFrame(+$('slider').value));
+function setTrim(s, e) {
+  V.start = Math.max(0, Math.min(V.n - 1, s | 0)); V.end = Math.max(V.start, Math.min(V.n - 1, e | 0));
+  $('tstart').value = V.start; $('tend').value = V.end; compute();
+}
+$('tstart').addEventListener('change', () => setTrim(+$('tstart').value, V.end));
+$('tend').addEventListener('change', () => setTrim(V.start, +$('tend').value));
+$('setStart').onclick = () => setTrim(V.cur, Math.max(V.cur, V.end));
+$('setEnd').onclick = () => setTrim(Math.min(V.start, V.cur), V.cur);
+$('mpRun').onclick = runModel;
+$('mpStop').onclick = () => { stopReq = true; };
+$('zin').onclick = () => zoomAt(1.4, cv.clientWidth / 2, cv.clientHeight / 2);
+$('zout').onclick = () => zoomAt(1 / 1.4, cv.clientWidth / 2, cv.clientHeight / 2);
+$('zfit').onclick = fit;
+document.addEventListener('keydown', e => {
+  if (!V.ready || tracking) return;
+  const tg = e.target.tagName; if ((tg === 'INPUT' && !['range', 'radio', 'checkbox'].includes(e.target.type)) || tg === 'SELECT' || tg === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); gotoFrame(V.cur + (e.shiftKey ? 10 : 1)); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); gotoFrame(V.cur - (e.shiftKey ? 10 : 1)); }
+});
+let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { resize(); draw(); }, 50); }).observe($('vidwrap'));
+fillSeries(); resize(); draw();
+window.__ML = { V, gotoFrame, runModel, compute, exportRows, clickAt, setTrim, K: () => K, RAW: () => RAW };
+})();
+
+</script>
+</body>
+</html>

@@ -257,18 +257,8 @@ a.btn { text-decoration: none; display: inline-block; }
     <div class="bar" aria-hidden="true"><div id="barFill"></div></div>
     <p class="small" id="status" aria-live="polite"></p>
     <p id="dlRow" hidden><a class="btn primary" id="dlLink" download>Download the converted video</a></p>
-    <details>
-      <summary>What the converter does</summary>
-      <ul class="small" style="max-width:80ch;line-height:1.6">
-        <li>Keeps every frame from start to end, in the right order, and spaces them exactly evenly (for example 8.333 ms apart at 120 fps). Nothing is added or removed, so time in the new file is frame number &divide; frame rate.</li>
-        <li>Saves it as H.264 in an .mp4 file with no audio, which Tracker and every browser can open.</li>
-        <li>Slow-motion files from Blackmagic Camera that play at 30 fps can be saved to play at the real recording rate, so Tracker reads the right frame rate automatically.</li>
-        <li>It first tries your browser's own video hardware, which is fast. If your browser can't open the video (often HEVC files on Windows), it uses ffmpeg instead, which works for every file but is slower and downloads about 30 MB the first time.</li>
-        <li>If the phone really changed its frame rate during recording (Auto FPS), the frames can't be spaced evenly without being wrong. The check warns you about this; it is best to record again with Auto FPS off.</li>
-      </ul>
-    </details>
   </section>
-  <p class="small muted">Uses ffmpeg.wasm (ffmpeg, x264; LGPL/GPL) and mp4-muxer (MIT) when needed. Everything runs on your computer.</p>
+  <p class="small muted">Uses ffmpeg.wasm (ffmpeg, x264; LGPL/GPL) and mp4-muxer (MIT) when needed.</p>
 </div>
 <video id="vid" muted playsinline preload="auto" style="display:none"></video>
 
