@@ -372,6 +372,7 @@ const MP_VER = '1.2.2';
 const MP_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
 const MP_MODEL_URLS = n => [`models/pose_landmarker_${n}.task`, `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${n}/float16/1/pose_landmarker_${n}.task`];
 let mp = null, mpLib = null, mpFileset = null, mpTs = 0;
+const MP_MODE = 'VIDEO';
 
 const child = (dv, b, type) => boxes(dv, b.start, b.end).find(x => x.type === type);
 const toCanvas = (x, y) => [(x - view.x) * view.s, (y - view.y) * view.s];
@@ -562,7 +563,9 @@ async function runFrames(from, to, step, opts = {}) {
   let i = from, stopped = false, rate = opts.rate || 1, tShow = 0;
   const progress = () => { const t = performance.now(); if (t - tShow > 150) { tShow = t; draw(); if (opts.onProgress) opts.onProgress(i); } };
   const useRVFC = 'requestVideoFrameCallback' in vid;
-  let seekOnly = !useRVFC;
+  let seekOnly = !useRVFC, ema = opts.ema0 || null;
+  const target = () => Math.max(0.0625, Math.min(opts.maxRate || 2, 0.75 * 1000 / Math.max(ema, 0.5) / (V.fileFps || 30)));
+  if (opts.adapt && ema) rate = target();
   while (i < to && !stopReq && !stopped) {
     if (!seekOnly) {
       let good = 0;
@@ -580,9 +583,14 @@ async function runFrames(from, to, step, opts = {}) {
           if (idx <= i) { vid.requestVideoFrameCallback(cb); return; }
           if (idx > i + 1) return resolve('gap');
           i = idx;
+          const s0 = performance.now();
           if (step(i)) { stopped = true; return resolve('done'); }
+          const sd = performance.now() - s0; ema = ema === null ? sd : 0.8 * ema + 0.2 * sd;
           if (i >= to) return resolve('done');
-          if (++good > 60 && rate < (opts.maxRate || 2)) { rate = Math.min(opts.maxRate || 2, rate * 2); try { vid.playbackRate = rate; } catch (e) {} good = 0; }
+          if (opts.adapt) {
+            /* play just slower than the model can keep up with, so no frames are skipped (each skipped frame costs a slow seek) */
+            if (++good % 8 === 0) { const tg = target(); if (Math.abs(tg - rate) / rate > 0.15) { rate = tg; try { vid.playbackRate = rate; } catch (e) {} } }
+          } else if (++good > 60 && rate < (opts.maxRate || 2)) { rate = Math.min(opts.maxRate || 2, rate * 2); try { vid.playbackRate = rate; } catch (e) {} good = 0; }
           progress(); pet(); vid.requestVideoFrameCallback(cb);
         };
         try { vid.playbackRate = rate; } catch (e) { rate = 1; }
@@ -594,7 +602,7 @@ async function runFrames(from, to, step, opts = {}) {
       if (why === 'done' || why === 'stop') break;
       if (why === 'gap' || why === 'noplay') {
         // a frame was skipped: slow down, and fetch the missing frame directly
-        rate = Math.max(0.0625, rate / 2); // browsers don't play slower than 1/16 speed
+        rate = opts.adapt && ema !== null ? Math.max(0.0625, Math.min(rate, target()) * 0.8) : Math.max(0.0625, rate / 2); // browsers don't play slower than 1/16 speed
         if (why === 'noplay') seekOnly = true;
         await gotoFrame(i + 1, { force: true, noDraw: true }); i++;
         if (step(i)) { stopped = true; break; }
@@ -614,24 +622,45 @@ async function runFrames(from, to, step, opts = {}) {
 function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r || 1))), f = r / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
 async function fetchModel(name) {
   for (const u of MP_MODEL_URLS(name)) {
-    try { const r = await fetch(u); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch (e) { /* try the next place */ }
+    try {
+      const ctl = new AbortController(); let idle = setTimeout(() => ctl.abort(), 30000);
+      const r = await fetch(u, { signal: ctl.signal });
+      if (!r.ok) { clearTimeout(idle); continue; }
+      const total = +r.headers.get('content-length') || 0;
+      if (!r.body || !r.body.getReader) { const b = new Uint8Array(await r.arrayBuffer()); clearTimeout(idle); return b; }
+      const rd = r.body.getReader(), parts = []; let got = 0;
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); got += value.length;
+        clearTimeout(idle); idle = setTimeout(() => ctl.abort(), 30000);   /* give up if nothing arrives for 30 s */
+        $('mpstatus').textContent = `Downloading the ${name} model… ${(got / 1e6).toFixed(1)}${total ? ' of ' + (total / 1e6).toFixed(1) : ''} MB`;
+      }
+      clearTimeout(idle);
+      const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+      return buf;
+    } catch (e) { /* try the next place */ }
   }
   throw new Error('model download failed');
 }
+function withTimeout(p, ms, what) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' timed out')), ms))]); }
 async function getLandmarker(name) {
   if (mp && mp.name === name) return mp.lm;
   if (mp) { try { mp.lm.close(); } catch (e) {} mp = null; }
   $('mpstatus').textContent = 'Loading MediaPipe…';
-  if (!mpLib) mpLib = await import(MP_CDN + '/vision_bundle.mjs');
-  if (!mpFileset) mpFileset = await mpLib.FilesetResolver.forVisionTasks(MP_CDN + '/wasm');
+  if (!mpLib) mpLib = await withTimeout(import(MP_CDN + '/vision_bundle.mjs'), 60000, 'loading MediaPipe');
+  if (!mpFileset) mpFileset = await withTimeout(mpLib.FilesetResolver.forVisionTasks(MP_CDN + '/wasm'), 60000, 'loading MediaPipe');
   $('mpstatus').textContent = `Downloading the ${name} model…`;
   const buf = await fetchModel(name);
   let lm = null;
-  for (const delegate of ['GPU', 'CPU']) {
+  /* The graphics chip (GPU) is fastest. If it fails or hangs (a graphics driver or browser problem), use the processor (CPU) instead. */
+  for (const delegate of (window.__mpForceCPU ? ['CPU'] : ['GPU', 'CPU'])) {
     try {
-      lm = await mpLib.PoseLandmarker.createFromOptions(mpFileset, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      $('mpstatus').textContent = delegate === 'GPU' ? 'Starting the model on the graphics chip…' : 'Starting the model on the processor (slower)…';
+      lm = await withTimeout(mpLib.PoseLandmarker.createFromOptions(mpFileset, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: MP_MODE, numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 }), 25000, 'starting the model');
+      if (delegate === 'CPU') console.warn('MediaPipe is running on the CPU');
       break;
-    } catch (e) { console.warn('PoseLandmarker ' + delegate, e); }
+    } catch (e) { console.warn('PoseLandmarker ' + delegate, e); lm = null; }
   }
   if (!lm) throw new Error('could not start the model');
   mp = { name, lm };
@@ -687,6 +716,17 @@ async function loadFile(file) {
   V.ready = true; $('vidempty').hidden = true;
   $('mpstatus').textContent = 'Press "Find the body" to run the model on the frames from start to end.';
   updateInfo(); updateCal(); fit(); await gotoFrame(0); refresh();
+  if (frameIsBlank()) note('The video opened, but this browser is not drawing its pictures (the frame is blank). This is usually a browser graphics problem, not the video: close every browser window and reopen it (or restart the computer), make sure the browser is up to date, and try again. If it still happens, try another browser (Chrome, Edge or Safari).');
+}
+/* A frame that is completely black or transparent everywhere means the browser could not copy the video picture. */
+function frameIsBlank() {
+  try {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(vid, 0, 0, 64, 64);
+    const d = g.getImageData(0, 0, 64, 64).data;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] && (d[i] > 8 || d[i + 1] > 8 || d[i + 2] > 8)) return false;
+    return true;
+  } catch (e) { return false; }
 }
 function updateInfo() {
   if (!V.n) return;
@@ -820,18 +860,21 @@ async function runModel() {
   try { lm = await getLandmarker($('mpModel').value); }
   catch (e) {
     tracking = false; setBusy(false);
-    $('mpstatus').textContent = 'Could not load MediaPipe. It needs an internet connection the first time (cdn.jsdelivr.net and storage.googleapis.com). Check your connection and try again.';
+    const m = String(e && e.message || e);
+    $('mpstatus').textContent = /start/.test(m)
+      ? 'The model downloaded but would not start. This is usually a browser graphics problem: close every browser window and reopen it (or restart the computer), check that the browser is up to date, then try again.'
+      : 'Could not load MediaPipe (' + m + '). It needs an internet connection the first time (cdn.jsdelivr.net and storage.googleapis.com). Some school and work networks block these. Check your connection and try again.';
     return;
   }
   for (let i = V.start; i <= V.end; i++) delete RAW[i];
   mpTs += 10000;
   const t0 = performance.now();
   await gotoFrame(V.start, { force: true, noDraw: true });
-  mpDetect(lm, V.start);
+  let e0 = performance.now(); mpDetect(lm, V.start); mpDetect(lm, V.start); e0 = (performance.now() - e0) / 2;
   let r;
   try {
     r = await runFrames(V.start, V.end, i => { mpDetect(lm, i); return false; },
-      { rate: 0.5, maxRate: 2, onProgress: i => { $('mpstatus').textContent = `Finding the body… frame ${i} of ${V.end}`; } });
+      { rate: 0.25, maxRate: 4, adapt: true, ema0: e0, onProgress: i => { $('mpstatus').textContent = `Finding the body… frame ${i} of ${V.end}`; } });
   } catch (e) { console.error(e); r = { i: V.cur }; stopReq = true; }
   tracking = false; setBusy(false);
   const found = Object.keys(RAW).filter(k => +k >= V.start && +k <= V.end).length, all = V.end - V.start + 1;
