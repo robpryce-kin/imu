@@ -1,0 +1,37 @@
+{
+ "clips": [
+  {
+   "name": "Treadmill walk, 3 mph",
+   "video": "clips/walk_3mph.mp4",
+   "pose": "clips/walk_3mph.pose.json",
+   "fps": 120,
+   "side": "R",
+   "speed": 1.341,
+   "legLength": 0.853,
+   "shoeCm": 33.1,
+   "mph": 3
+  },
+  {
+   "name": "Treadmill walk, 4 mph",
+   "video": "clips/walk_4mph.mp4",
+   "pose": "clips/walk_4mph.pose.json",
+   "fps": 120,
+   "side": "R",
+   "speed": 1.788,
+   "legLength": 0.853,
+   "shoeCm": 33.1,
+   "mph": 4
+  },
+  {
+   "name": "Treadmill walk, 5 mph",
+   "video": "clips/walk_5mph.mp4",
+   "pose": "clips/walk_5mph.pose.json",
+   "fps": 120,
+   "side": "R",
+   "speed": 2.235,
+   "legLength": 0.853,
+   "shoeCm": 33.1,
+   "mph": 5
+  }
+ ]
+}

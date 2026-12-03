@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gait Analysis (KIN-2201)</title>
+<style>
+:root{--navy:#14284b;--ink:#1a1a1a;--mute:#5b6472;--line:#cfd4dc;--left:#14508f;--right:#b3412f;--good:#1b6e3a;--bad:#a12b2b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff;line-height:1.4;-webkit-text-size-adjust:100%}
+header{background:var(--navy);color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:1.25rem;font-weight:600}
+header p{margin:2px 0 0;font-size:.85rem;opacity:.8}
+main{max-width:760px;margin:0 auto;padding:0 14px 80px}
+section{border-top:1px solid var(--line);padding:16px 0}
+section h3{font-size:1.02em;margin:18px 0 6px}
+h2 {font-size:1.1rem;margin:0 0 6px}
+p{margin:6px 0}
+.small{font-size:.85rem;color:var(--mute)}
+button,select,input{font:inherit}
+button{border:1px solid var(--navy);background:#fff;color:var(--navy);padding:10px 12px;min-height:44px;border-radius:0;cursor:pointer}
+button.primary{background:var(--navy);color:#fff}
+button:disabled{opacity:.4}
+button.sel{background:var(--navy);color:#fff}
+input[type=number],input[type=text],select{border:1px solid var(--line);padding:9px;min-height:40px;border-radius:0;background:#fff}
+input[type=number]{width:90px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row>*{flex:0 0 auto}
+.grow{flex:1 1 auto!important}
+#sticky{position:sticky;top:0;z-index:20;background:#fff;border-bottom:2px solid var(--navy);padding:6px 0 8px}
+#vidwrap{position:relative;margin:0 auto;background:#000}
+#vid{display:block;width:100%}
+#cv{display:block;width:100%;height:auto;touch-action:none}
+#vidwrap.video #cv{position:absolute;left:0;top:0;width:100%;height:100%}
+#controls .row{margin:4px 0}
+.tr{flex-wrap:nowrap!important;gap:4px!important}.tr button{flex:1 1 0;min-width:0;min-height:40px;padding:4px}.tr select{flex:0 0 66px;padding:4px;min-height:40px}
+#scrub{margin:2px 0}
+#scrub{width:100%;margin:4px 0}
+.tapbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.tapbar button{min-height:42px;padding:6px 4px;font-size:.95rem;font-weight:600}
+.tapbar .L{border-color:var(--left);color:var(--left)} .tapbar .R{border-color:var(--right);color:var(--right)}
+.tapbar .L:active{background:var(--left);color:#fff} .tapbar .R:active{background:var(--right);color:#fff}
+.seg{display:flex}
+.seg button{flex:1;margin-left:-1px;white-space:nowrap;padding:8px 10px}
+#s4src button{white-space:normal;max-width:100%;text-align:left}#s4src p{flex:1 1 100%;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.chip{border:1px solid var(--line);padding:2px 6px;font-size:.8rem;cursor:pointer}
+.chip.L{border-color:var(--left)} .chip.R{border-color:var(--right)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+th{font-weight:600}
+th.c{text-align:center;border-bottom:1px solid var(--line)}
+.calc li{margin-bottom:8px}
+.caption{font-size:.88rem;margin:6px 0 2px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+canvas.plot{width:100%;height:170px;display:block;border:1px solid var(--line);margin:6px 0;touch-action:manipulation}
+.opt{display:block;width:100%;text-align:left;margin:4px 0}
+.opt.good{background:#e6f2ea;border-color:var(--good)} .opt.bad{background:#f7e6e6;border-color:var(--bad)}
+.fb{font-size:.9rem}
+.q{border-left:3px solid var(--navy);padding:2px 0 2px 10px;margin:12px 0}
+.warn{color:var(--bad);font-size:.9rem}
+progress{width:100%}
+details{border:1px solid var(--line);background:#f8f9fb;margin:16px 0;padding:2px 14px}
+details[open]{padding-bottom:12px}
+details summary{cursor:pointer;min-height:36px;display:list-item;padding:6px 0}
+details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+section p+p{margin-top:10px}
+#layout{display:block}
+#bigvid{min-height:30px;padding:2px 8px;font-size:.8rem}
+@media (min-width:900px){
+ #layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(380px,2fr);gap:0 28px;max-width:1600px;margin:0 auto;padding:0 20px}
+ #sticky{align-self:start;border-bottom:0;border-right:2px solid var(--navy);padding:10px 14px 10px 0;max-height:100vh;overflow-y:auto}
+ #sticky>div{max-width:none!important;padding:0!important}
+ main{max-width:none;margin:0;padding:0 0 80px}
+ #bigvid{display:none}
+}
+.hide{display:none!important}
+.sl{display:grid;grid-template-columns:130px 1fr 60px;gap:8px;align-items:center;margin:6px 0}
+.sl input[type=range]{width:100%}
+</style>
+</head>
+<body>
+<header><h1>Gait Analysis</h1><p>KIN-2201 · Experiential learning</p></header>
+
+<div id="layout">
+<div id="sticky" class="hide">
+  <div style="max-width:760px;margin:0 auto;padding:0 14px">
+  <div id="vidwrap" class="video"><video id="vid" playsinline muted preload="auto"></video><canvas id="cv" width="640" height="360"></canvas></div>
+  <div id="controls">
+    <input id="scrub" type="range" min="0" max="0" value="0" step="1">
+    <div class="row tr"><button id="b-10">−10</button><button id="b-1">−1</button><button id="play" class="primary">Play</button><button id="b+1">+1</button><button id="b+10">+10</button><select id="rate"><option value="0.1" selected>0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1">1×</option></select></div>
+    <div class="tapbar"><button class="L" id="tapLic">Left contact</button><button class="R" id="tapRic">Right contact</button><button class="L" id="tapLto">Left toe-off</button><button class="R" id="tapRto">Right toe-off</button></div>
+    <div class="row" style="margin:2px 0 0"><button id="hidevid" style="min-height:30px;padding:2px 8px;font-size:.8rem">Hide video</button><button id="bigvid">Larger video</button><span class="small" id="frameinfo"></span></div>
+  </div></div>
+</div>
+
+<main>
+<section id="s0">
+  <h2>0 · Choose a walker</h2>
+  <div class="seg"><button id="src-clip" class="sel">Course clips</button><button id="src-own">My own video</button></div>
+  <div id="p-clip" class="row"><select id="clipsel" class="grow"></select><button id="clipload" class="primary">Load</button><span id="clipmsg" class="small"></span></div>
+  <div id="p-own" class="hide">
+    <div class="row"><input id="file" type="file" accept="video/*"></div>
+    <div class="row"><label>Frame rate <input id="ownfps" type="number" min="10" max="240" value="30"> fps</label><button id="detfps">Detect</button></div>
+    <div class="row"><label>Side facing the camera <select id="ownside"><option value="R">Walker's right</option><option value="L">Walker's left</option></select></label></div>
+    <p class="small"><b>Tips:</b> film side on and level, from about 3–4 m, with the whole body in frame and a steady phone. Fitted clothing helps the model. Consider using a camera app that allows you to control frame rate, shutter speed and focus.</p><p class="small" id="fpsnote"></p>
+    <div class="row"><button id="ownload" class="primary">Load video</button></div>
+  </div>
+  <div id="loaded" class="small"></div>
+</section>
+
+<section id="s1" class="hide">
+  <h2>1 · Temporal gait parameters</h2>
+  <p><b>Temporal gait parameters</b> describe the timing of gait events. They include stride time, step time and cadence. Occasionally, we'll also calculate other parameters, such as swing time and single and double support time, depending on which measurements are made.</p>
+  <p><b>Instructions:</b> Set the playback speed to <b>0.1×</b> and press Play. Each time a foot first touches the belt, press that foot's <b>contact</b> button. Label <b>5 contacts for each foot</b>. If you miss one, use the −1 and +1 buttons to find the exact frame and tap again. Tap a time below to jump to it, or tap its × to delete it.</p>
+  <p>Your initial contacts will be labelled using the format x_leg_n_time, where x = gait event (IC for initial contact, TO for toe-off), leg refers to left (L) or right (R), n is the count of the event, and time is the time in seconds.</p>
+  <div id="s1chips"></div>
+  <p id="s1count" class="small"></p>
+  <div id="s1exp" class="hide">
+    <details id="s1expl">
+      <summary><b>Explanation</b></summary>
+      <p>Each contact we labelled is referred to as <b>initial contact (IC)</b>: the first instant a foot touches the ground (here, the belt). In normal walking it is the heel, but it is defined as whichever part of the foot lands first.</p>
+      <p>We can use initial contact to define a <b>gait cycle</b>, which is the period of time between consecutive initial contacts of the same foot (or technically, any other two gait events, but here we have measured only initial contact).</p>
+      <p>Within a full gait cycle, we can delineate a:</p>
+      <ul>
+        <li><b>Stride:</b> one full gait cycle (i.e., IC to IC).</li>
+        <li><b>Step:</b> the period between consecutive initial contacts of opposite feet. There are two steps in each stride, so step time is about half of stride time.</li>
+        <li><b>Stance:</b> the part of the gait cycle when the foot is on the ground, from initial contact to toe-off (the moment the foot leaves the ground). We'll label toe-off shortly.</li>
+        <li><b>Swing:</b> the part of the gait cycle when the foot is in the air, from toe-off to the successive initial contact of the same foot.</li>
+        <li><b>Cadence:</b> the number of steps in a minute (steps per min). We'll do the calculations next.</li>
+        <li><b>Step length:</b> the distance between the points of consecutive initial contacts of opposite feet, measured along the direction of walking.</li>
+        <li><b>Gait speed:</b> how fast the person is walking, the distance covered per unit of time (m/s). On a treadmill, this is the belt speed.</li>
+      </ul>
+      <p>Finally, the precision of timing measurements from video is limited by the frame rate. Events can only be identified to the nearest frame, so the precision will always be 1 ÷ frame rate (for this video, <span id="s1prec"></span>).</p>
+    </details>
+    <p><b>Instructions:</b> Rewind the video and label toe-off for those same 5 steps.</p>
+    <div id="s1tochips"></div>
+    <p id="s1tocount" class="small"></p>
+    <div id="s1calc" class="hide">
+      <details>
+      <summary><b>Calculating Gait Temporal Parameters</b></summary>
+      <p>Gait parameters can be calculated as the difference (in seconds) between the respective events and the rate (for cadence). These are explained below:</p>
+      <ul class="calc">
+        <li><b>Stride time:</b> the time between consecutive initial contacts of the same foot.<br>Right stride time = IC_R_2 − IC_R_1</li>
+        <li><b>Step time:</b> the time between consecutive initial contacts of opposite feet.<br>Step time = IC_R_1 − IC_L_1 (if your first initial contact was left)</li>
+        <li><b>Stance time:</b> the time from initial contact to toe-off of the same foot.<br>Left stance time = TO_L_1 − IC_L_1</li>
+        <li><b>Swing time:</b> the time from toe-off to the successive initial contact of the same foot.<br>Left swing time = IC_L_2 − TO_L_1</li>
+        <li><b>Cadence:</b> the number of steps in a minute.<br>Cadence (steps per min) = 60 ÷ step time</li>
+        <li><b>Step length:</b> the distance between the points of consecutive initial contacts of opposite feet, measured along the direction of walking.<br>Average step length = gait speed × step time (calculated in section 2)</li>
+        <li><b>Gait speed:</b> the distance walked per unit of time (m/s). On a treadmill, this is the belt speed.<br>Gait speed = treadmill belt speed (entered in section 2)</li>
+      </ul>
+      </details>
+      <details>
+      <summary><b>Sample Calculation</b></summary>
+      <p>Here are all of the events you labelled, in seconds:</p>
+      <div id="s1grid"></div>
+      <p>Using the table, calculate the stance time and swing time for step 2 of the right leg.</p>
+      <div class="row"><label>Stance time (s) <input id="pr-st" type="number" step="any" inputmode="decimal"></label></div>
+      <div class="row"><label>Swing time (s) <input id="pr-sw" type="number" step="any" inputmode="decimal"></label><button id="pr-check">Check</button></div>
+      <p id="pr-fb" class="fb"></p>
+      <p class="small">Enter the correct swing and stance times to show the summary table for gait temporal parameters.</p>
+      </details>
+    </div>
+    <div id="s1after" class="hide">
+      <details>
+        <summary><b>Gait Parameter Summary</b></summary>
+        <p class="caption" id="s1caption"></p>
+        <div id="s1res"></div>
+      </details>
+    </div>
+  </div>
+  <details>
+    <summary><b>Review Questions</b></summary>
+    <div id="q1"></div><div id="q2"></div>
+  </details>
+</section>
+
+<section id="s2" class="hide">
+  <h2>2 · Stride length and speed</h2>
+  <p>Step length and stride length describe how far the walker travels with each step and stride. Speed is determined by cadence and step length.</p>
+  <p><b>Instructions:</b> Enter the treadmill belt speed from the console. The webpage will estimate average step length and stride length from the belt speed and the step and stride times you measured.</p>
+  <div class="row"><input id="speed" type="number" step="0.1" min="0" placeholder="speed"><select id="speedunit"><option value="kmh">km/h</option><option value="ms">m/s</option><option value="mph">mph</option></select></div>
+  <details id="s2expl">
+    <summary><b>Explanation</b></summary>
+    <p>In video-based gait analysis we can estimate stride length two ways: using treadmill speed or measured directly from a calibrated video.</p>
+    <p>To estimate step or stride length from the treadmill speed, we can use the formula speed = distance ÷ time (where speed = treadmill speed; time = stride or step duration; distance = stride or step length). So, we can rearrange this to solve for distance as distance = speed × time:</p>
+    <ul class="calc">
+      <li><b>Stride length</b> = treadmill speed × stride time</li>
+      <li><b>Step length</b> = treadmill speed × step time</li>
+    </ul>
+    <p>It's important to note that these are average values and may not account for the person moving forward or backward on the treadmill.</p>
+    <p>To estimate step length directly, we calibrate the video just like in our previous labs and measure the distance directly. Stride length can then be estimated by adding two consecutive steps (left step + right step). If you'd like, you can try this out in the optional exercise below.</p>
+  </details>
+  <div id="s2res"></div>
+  <details id="s2opt">
+    <summary><b>Optional: measure step length directly from the video</b></summary>
+    <p><b>1. Calibrate.</b> Pause on a frame in mid-stance, when the shoe of the foot nearer the camera is flat on the belt. Enter the length of that shoe, then tap the back of the heel and the tip of the toe.</p>
+    <div class="row"><label>Shoe length <input id="shoecm" type="number" step="0.1" min="0" style="width:80px"> cm</label><button id="calbtn">Tap heel, then toe</button></div>
+    <p class="small" id="calinfo"></p>
+    <p><b>2. Measure steps.</b> Choose one of your initial contacts. The video jumps to that frame. At initial contact both feet are on the belt, so the horizontal distance between the two heels is the step length. Tap the heel of the rear foot, then the heel of the front foot. Measure at least 3 steps for each leg.</p>
+    <div class="row"><select id="s2ev"></select><button id="heelbtn">Tap rear heel, then front heel</button></div>
+    <div id="s2dres"></div>
+    <p class="small">Other distances that can be measured from a calibrated video of treadmill walking include foot clearance during swing and the position of the hip on the belt (side view), and step width and lateral pelvis or trunk position (front or rear view).</p>
+    <p class="small">Distances are scaled from the near shoe, so they are most accurate for the near foot. The far foot is a little farther from the camera and will be slightly underestimated.</p>
+  </details>
+  <details>
+    <summary><b>Review Questions</b></summary>
+    <div id="q3"></div>
+  </details>
+</section>
+
+<section id="s3" class="hide">
+  <h2>3 · Phases of gait, normalized</h2>
+  <canvas id="timeline" class="plot" style="height:150px"></canvas>
+  <p class="caption" id="figcap"></p>
+  <div id="s3res"></div>
+  <details id="s3expl">
+    <summary><b>Explanation</b></summary>
+    <p>In comfortable walking, stance is about 60% of the gait cycle and swing is about 40%. Both feet are on the ground twice in each cycle, for about 10% of the cycle each time (total double support time is about 20% of the gait cycle).</p>
+    <p><b>Normalizing gait events.</b> To express stance and swing as a percent of the gait cycle, we divide each by stride time:</p>
+    <ul class="calc">
+      <li><b>Stance (%)</b> = stance time ÷ stride time × 100</li>
+      <li><b>Swing (%)</b> = swing time ÷ stride time × 100, which is the same as 100 − stance (%)</li>
+      <li><b>Double support (%)</b> = (initial + terminal double support time) ÷ stride time × 100</li>
+    </ul>
+    <p id="s3ex"></p>
+    <p>There are other sub-phases of gait, which are described below. This uses the framework referred to as the Rancho Los Amigos (Perry and Burnfield, 2010), which divides the gait cycle into 8 sub-phases (approximate timing in brackets):</p>
+    <ul class="calc">
+      <li><b>Initial contact (0–2%).</b> The instant the foot touches the belt, and weight acceptance begins.</li>
+      <li><b>Loading response (2–12%).</b> The foot lowers to flat and the body weight is accepted onto the leg. It ends when the opposite foot leaves the ground. This is the first period of double support.</li>
+      <li><b>Midstance (12–31%).</b> Only this foot is on the ground and the body moves over it. The heel begins to rise at the end.</li>
+      <li><b>Terminal stance (31–50%).</b> The heel is off the ground and the body moves forward over the front of the foot. It ends when the opposite foot makes contact.</li>
+      <li><b>Preswing (50–62%).</b> The opposite foot has taken the weight and this foot is unloaded, ending at toe-off. This is the second period of double support.</li>
+      <li><b>Initial swing (62–75%).</b> The foot leaves the ground and is brought forward until it is level with the other foot.</li>
+      <li><b>Midswing (75–87%).</b> The swinging leg passes the stance leg, until the shin is vertical.</li>
+      <li><b>Terminal swing (87–100%).</b> The leg reaches forward and the foot is positioned for the next initial contact.</li>
+    </ul>
+    <p>In the figure, <b>LR</b> is loading response, <b>PSw</b> is preswing, and <b>MSt + TSt</b> is midstance and terminal stance shown together. To measure the other phases, we would need to record additional events, such as heel-off.</p>
+  </details>
+  <details>
+    <summary><b>Review Questions</b></summary>
+    <div id="q4"></div>
+  </details>
+</section>
+
+<section id="s4" class="hide">
+  <h2>4 · Markerless motion capture</h2>
+  <div class="row" id="s4src"></div>
+  <div class="row"><label><input type="checkbox" id="showlm" checked> Show markerless model on video</label></div>
+  <div id="s4status" class="small"></div>
+  <progress id="prog" class="hide" max="1" value="0"></progress>
+  <div id="s4body" class="hide">
+    <div class="sl"><span>Filter cut-off</span><input type="range" id="fc" min="3" max="20" step="1" value="10"><span id="fcv">10 Hz</span></div>
+    <div class="sl"><span>Peak threshold</span><input type="range" id="prom" min="5" max="70" step="1" value="30"><span id="promv">30%</span></div>
+    <p class="small">A low-pass Butterworth filter is applied to smooth out the jitter in the video. The peak threshold is a percentage of the unfiltered range of the curve, and it helps to find peaks.</p>
+    <canvas id="plotL" class="plot"></canvas><canvas id="plotR" class="plot"></canvas>
+    <p class="caption" id="s4figcap"></p>
+    <p class="small">Tap a plot to jump to that time in the video.</p>
+    <details id="s4expl">
+      <summary><b>Explanation</b></summary>
+      <p>We applied a markerless motion capture model, MediaPipe BlazePose, developed by Google (Bazarevsky et al., 2020). The model estimates the two-dimensional position of 33 body landmarks in every video frame. From the shoulder, hip, knee, ankle, heel and toe landmarks we define a four-segment model of each side of the body (trunk, thigh, shank and foot). We derive the sagittal-plane angles of the hip, knee and ankle joints from these segments (see section 5).</p>
+      <p>Additionally, we can use the model to estimate initial contact and toe-off by tracking the horizontal position of the heel and toe relative to the hip. These are shown in the figure above as a solid line (heel position) and a dashed line (toe position). When a foot is ahead of the hips the curve is above zero, and when it is behind the hips the curve is below zero. We can define initial contact and toe-off as (Zeni et al., 2008):</p>
+      <ul class="calc">
+        <li><b>Initial contact:</b> the heel is as far ahead of the hips as it gets just before the foot lands, so initial contact is the peak of the heel curve (upward triangles).</li>
+        <li><b>Toe-off:</b> the foot is carried backward by the belt during stance, and the toe is as far behind the hips as it gets just before it lifts, so toe-off is the lowest point of the toe curve (downward triangles).</li>
+      </ul>
+      <p>Once initial contact and toe-off are found, we calculate the gait parameters similar to above.</p>
+      <p class="small">Bazarevsky V, Grishchenko I, Raveendran K, Zhu T, Zhang F, Grundmann M. BlazePose: on-device real-time body pose tracking. arXiv. 2020;2006.10204.<br>Zeni JA, Richards JG, Higginson JS. Two simple methods for determining gait events during treadmill and overground walking using kinematic data. <i>Gait Posture</i>. 2008;27(4):710-714.</p>
+    </details>
+    <div id="s4res"></div>
+    <details>
+      <summary><b>Review Questions</b></summary>
+      <div id="q5"></div><div id="q10"></div>
+    </details>
+  </div>
+</section>
+
+<section id="s5" class="hide">
+  <h2>5 · Angular kinematics</h2>
+  <p id="s5none" class="small">Available once the markerless model has run (section 4).</p>
+  <div id="s5body" class="hide">
+    <details id="s5expl1">
+      <summary><b>Explanation</b></summary>
+      <p>We can use the markerless model to estimate joint angles. In every frame, the angle between two body segments is calculated from the landmarks: the hip angle is the angle of the thigh relative to the trunk, the knee angle is the angle of the thigh relative to the shank, and the ankle angle is the angle of the foot relative to the shank.</p>
+      <p>A real benefit of markerless motion capture is that we can quickly measure many gait cycles. Each gait cycle has a slightly different duration, so to compare them we <b>time normalize</b> each one: its time is expressed as a percentage of the gait cycle duration, from 0% (initial contact) to 100% (the next initial contact of the same foot). For example, 50% is the instant halfway through that stride, whether the stride took 1.0 s or 1.3 s. The normalized strides can then be plotted on top of one another to show what each joint typically does during a stride, and how much it varies from stride to stride.</p>
+      <p>Use the buttons to choose a joint and compare the left and right legs. Press Play on the video and watch the dot move along the curves.</p>
+    </details>
+    <div class="row"><span class="small">Joint</span><span class="seg" id="kjoint"><button data-j="hip">Hip</button><button data-j="knee">Knee</button><button data-j="ankle">Ankle</button></span><span class="small">Time axis</span><span class="seg" id="kmode"><button data-m="norm">Gait cycle (%)</button><button data-m="time">Time (s)</button></span></div>
+    <canvas id="kL" class="plot" style="height:210px"></canvas>
+    <canvas id="kR" class="plot" style="height:210px"></canvas>
+    <p class="caption" id="s5cap"></p>
+    <details id="s5expl2">
+      <summary><b>Explanation of typical joint patterns</b></summary>
+      <p>These are the typical patterns of joint angles in healthy walking (approximate values, Perry and Burnfield, 2010). Angles from video will differ somewhat in size, especially at the ankle, because they depend on where the landmarks are placed.</p>
+      <ul class="calc">
+        <li><b>Hip.</b> The hip is flexed at initial contact (about 20–30°). It then extends through stance, reaching its most extended position (about 10–15° of extension) near the end of stance, around the time the opposite foot lands. It flexes again through swing to bring the leg forward for the next contact. The curve is a single smooth wave.</li>
+        <li><b>Knee.</b> The knee is nearly straight at initial contact and flexes a little (about 15–20°) during loading response to absorb the impact. It extends again through midstance as the body moves over the foot. It then flexes through terminal stance and preswing and reaches its peak (about 60°) in swing, which clears the foot, and extends again before the next contact. This is why the knee has two peaks.</li>
+        <li><b>Ankle.</b> The ankle is close to neutral at initial contact and plantarflexes as the foot is lowered to the ground. In midstance the shank rotates forward over the foot, so the ankle dorsiflexes (about 10°). At the end of stance the ankle plantarflexes quickly (about 15–20°) as the foot pushes off. In swing it returns toward neutral so the toes clear the ground.</li>
+      </ul>
+      <p>When you compare the left and right legs, look for differences in the size of the peaks, in how much each joint moves (its range), and in when the peaks happen.</p>
+    </details>
+    <details id="s5tabd">
+      <summary><b>Joint Angle Summary</b></summary>
+      <div id="s5tab"></div>
+    </details>
+    <details>
+      <summary><b>Review Questions</b></summary>
+      <div id="q6"></div><div id="q7"></div>
+    </details>
+  </div>
+</section>
+
+<section id="sa" class="hide">
+  <h2>6 · Gait Asymmetries</h2>
+  <p>Gait is rarely perfectly symmetrical, and some people show clear differences between their legs. Now we can use our data to compare the right and left legs to find differences between sides.</p>
+  <div id="sares"></div>
+  <details>
+    <summary><b>What to look for</b></summary>
+    <ul class="calc">
+      <li><b>Timing of contacts.</b> Are the left and right step times similar? If so, the contacts are evenly spaced even when the legs behave differently.</li>
+      <li><b>Stance and swing duration.</b> Compare the stance and swing durations of each leg. Relative durations (as a percent of the gait cycle) are best because they adjust for walking speed. The leg with the longer stance has the shorter swing, because stance plus swing is one stride.</li>
+      <li><b>Step length.</b> Which step is longer? Note: this is best shown from direct measurement, not the belt speed estimates.</li>
+      <li><b>Knee motion.</b> Compare how far each knee bends during swing. Less bend means the foot is lifted less to clear the belt.</li>
+    </ul>
+    <p class="small">Note: the far leg is tracked less well, so it would be better to shoot two videos, one from each side.</p>
+  </details>
+  <details id="saex" class="hide">
+    <summary><b>Example: asymmetries in the course videos</b></summary>
+    <div id="saexbody"></div>
+  </details>
+  <details>
+    <summary><b>Review Questions</b></summary>
+    <div id="q8"></div><div id="q9"></div>
+  </details>
+</section>
+
+<section id="s6" class="hide">
+  <h2>Save</h2>
+  <div class="row"><button id="dlcsv">Download results (CSV)</button><button id="dlpose">Download pose file</button></div>
+  <p class="small">The results file is named after your video. The pose file lets you reload the same analysis later, without running the model again.</p>
+</section>
+</main>
+</div>
+<script>
+/* GaitCore: pure functions for gait events, parameters and joint angles from 2D pose landmarks.
+   Pose format: {fps, w, h, n, data: Float32Array(n*33*3)}  (x,y normalised 0-1, visibility 0-1; MediaPipe 33-landmark order) */
+const GaitCore = (function () {
+  const LM = { LSH: 11, RSH: 12, LHIP: 23, RHIP: 24, LKNEE: 25, RKNEE: 26, LANK: 27, RANK: 28, LHEEL: 29, RHEEL: 30, LTOE: 31, RTOE: 32 };
+  const NEEDED = Object.values(LM);
+  const rad2deg = r => r * 180 / Math.PI;
+
+  function median(a) { const b = a.filter(Number.isFinite).sort((p, q) => p - q); if (!b.length) return NaN; const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+  function mean(a) { const b = a.filter(Number.isFinite); return b.length ? b.reduce((s, v) => s + v, 0) / b.length : NaN; }
+  function sd(a) { const b = a.filter(Number.isFinite); if (b.length < 2) return NaN; const m = mean(b); return Math.sqrt(b.reduce((s, v) => s + (v - m) * (v - m), 0) / (b.length - 1)); }
+  function percentile(a, p) { const b = Array.from(a).filter(Number.isFinite).sort((x, y) => x - y); if (!b.length) return NaN; const i = (b.length - 1) * p; const lo = Math.floor(i), hi = Math.ceil(i); return b[lo] + (b[hi] - b[lo]) * (i - lo); }
+
+  function interpNaN(x) {
+    const n = x.length, y = Float64Array.from(x); let first = -1, last = -1;
+    for (let i = 0; i < n; i++) if (Number.isFinite(y[i])) { if (first < 0) first = i; last = i; }
+    if (first < 0) return y;
+    for (let i = 0; i < first; i++) y[i] = y[first];
+    for (let i = last + 1; i < n; i++) y[i] = y[last];
+    let i = first;
+    while (i <= last) {
+      if (Number.isFinite(y[i])) { i++; continue; }
+      let j = i; while (!Number.isFinite(y[j])) j++;
+      for (let k = i; k < j; k++) y[k] = y[i - 1] + (y[j] - y[i - 1]) * (k - (i - 1)) / (j - (i - 1));
+      i = j;
+    }
+    return y;
+  }
+
+  // 2nd-order Butterworth low-pass applied forward and backward (zero lag, effective 4th order)
+  function lowpass(x, fs, fc) {
+    if (!fc || fc >= fs / 2 - 0.5) return Float64Array.from(x);
+    const w = Math.tan(Math.PI * fc / fs), sq = Math.SQRT2, nm = 1 / (1 + sq * w + w * w);
+    const b0 = w * w * nm, b1 = 2 * b0, b2 = b0, a1 = 2 * (w * w - 1) * nm, a2 = (1 - sq * w + w * w) * nm;
+    const n = x.length, pad = Math.min(n - 1, Math.round(fs)), m = n + 2 * pad, z = new Float64Array(m);
+    for (let i = 0; i < pad; i++) { z[pad - 1 - i] = 2 * x[0] - x[Math.min(i + 1, n - 1)]; z[pad + n + i] = 2 * x[n - 1] - x[Math.max(n - 2 - i, 0)]; }
+    for (let i = 0; i < n; i++) z[pad + i] = x[i];
+    function pass(s) {
+      const o = new Float64Array(m); o[0] = s[0]; o[1] = s[1];
+      for (let i = 2; i < m; i++) o[i] = b0 * s[i] + b1 * s[i - 1] + b2 * s[i - 2] - a1 * o[i - 1] - a2 * o[i - 2];
+      return o;
+    }
+    // start-up: initialise with the first samples so there is no big transient
+    let f = pass(z); f = f.reverse(); f = pass(f); f = f.reverse();
+    return f.slice(pad, pad + n);
+  }
+
+  function findPeaks(x, minDist, minProm) {
+    const n = x.length, cand = [];
+    for (let i = 1; i < n - 1; i++) {
+      if (x[i] >= x[i - 1] && x[i] > x[i + 1]) {
+        let lm = x[i], j = i - 1; while (j >= 0 && x[j] <= x[i]) { if (x[j] < lm) lm = x[j]; j--; }
+        let rm = x[i], k = i + 1; while (k < n && x[k] <= x[i]) { if (x[k] < rm) rm = x[k]; k++; }
+        const lb = j < 0 ? -Infinity : lm, rb = k >= n ? -Infinity : rm;
+        // prominence relative to the higher of the two bases (edges count as open)
+        const base = Math.max(j < 0 ? lm : lm, k >= n ? rm : rm);
+        const prom = x[i] - Math.max(lm, rm);
+        cand.push({ i, h: x[i], prom });
+      }
+    }
+    const good = cand.filter(c => c.prom >= minProm).sort((a, b) => b.h - a.h), keep = [];
+    for (const c of good) if (keep.every(k => Math.abs(k.i - c.i) >= minDist)) keep.push(c);
+    return keep.sort((a, b) => a.i - b.i);
+  }
+
+  function refine(x, i) { // parabolic sub-frame position of a peak
+    if (i <= 0 || i >= x.length - 1) return i;
+    const d = x[i - 1] - 2 * x[i] + x[i + 1]; if (Math.abs(d) < 1e-12) return i;
+    const o = 0.5 * (x[i - 1] - x[i + 1]) / d; return Math.abs(o) > 1 ? i : i + o;
+  }
+
+  function prepare(pose, opts) {
+    opts = Object.assign({ fc: 10, visMin: 0.3 }, opts || {});
+    const { n, fps, w, h, data } = pose, s = {};
+    for (const idx of NEEDED) {
+      const x = new Float64Array(n), y = new Float64Array(n), v = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const o = (i * 33 + idx) * 3; v[i] = data[o + 2];
+        const ok = v[i] >= opts.visMin;
+        x[i] = ok ? data[o] * w : NaN; y[i] = ok ? data[o + 1] * h : NaN;
+      }
+      s[idx] = { x: lowpass(interpNaN(x), fps, opts.fc), y: lowpass(interpNaN(y), fps, opts.fc), v };
+    }
+    const P = { n, fps, s, opts };
+    const dirs = [];
+    for (let i = 0; i < n; i++) { dirs.push(s[LM.LTOE].x[i] - s[LM.LHEEL].x[i]); dirs.push(s[LM.RTOE].x[i] - s[LM.RHEEL].x[i]); }
+    P.dir = median(dirs) >= 0 ? 1 : -1;
+    const vis = side => mean(Array.from(s[LM[side + 'ANK']].v)) + mean(Array.from(s[LM[side + 'HEEL']].v)) + mean(Array.from(s[LM[side + 'TOE']].v));
+    P.near = vis('L') >= vis('R') ? 'L' : 'R';
+    const legPx = side => median(Array.from({ length: n }, (_, i) => Math.hypot(s[LM[side + 'HIP']].x[i] - s[LM[side + 'KNEE']].x[i], s[LM[side + 'HIP']].y[i] - s[LM[side + 'KNEE']].y[i]) + Math.hypot(s[LM[side + 'KNEE']].x[i] - s[LM[side + 'ANK']].x[i], s[LM[side + 'KNEE']].y[i] - s[LM[side + 'ANK']].y[i])));
+    P.legPx = legPx(P.near);
+    P.hipMidX = Float64Array.from({ length: n }, (_, i) => (s[LM.LHIP].x[i] + s[LM.RHIP].x[i]) / 2);
+    P.hipMidY = Float64Array.from({ length: n }, (_, i) => (s[LM.LHIP].y[i] + s[LM.RHIP].y[i]) / 2);
+    return P;
+  }
+
+  // forward position of heel / toe relative to the mid-hip, in leg lengths (positive = ahead of the hips)
+  function relSignals(P, side) {
+    const heel = P.s[LM[side + 'HEEL']], toe = P.s[LM[side + 'TOE']], n = P.n;
+    const H = new Float64Array(n), T = new Float64Array(n);
+    for (let i = 0; i < n; i++) { H[i] = P.dir * (heel.x[i] - P.hipMidX[i]) / P.legPx; T[i] = P.dir * (toe.x[i] - P.hipMidX[i]) / P.legPx; }
+    return { H, T };
+  }
+
+  function stridePeriod(x, fps) {
+    const n = x.length, m = mean(Array.from(x)), z = Array.from(x, v => v - m);
+    const lo = Math.round(0.5 * fps), hi = Math.min(Math.round(2.5 * fps), n - 2);
+    let best = -Infinity, bl = lo; const r0 = z.reduce((s, v) => s + v * v, 0) || 1;
+    for (let l = lo; l <= hi; l++) { let s = 0; for (let i = 0; i + l < n; i++) s += z[i] * z[i + l]; s /= r0; if (s > best) { best = s; bl = l; } }
+    return { lag: bl / fps, strength: best };
+  }
+
+  function detectEvents(P, o) {
+    o = Object.assign({ promFrac: 0.3, minDistFrac: 0.6 }, o || {});
+    const sig = { L: relSignals(P, 'L'), R: relSignals(P, 'R') };
+    const per = stridePeriod(sig[P.near].H, P.fps);
+    const minDist = Math.max(2, Math.round(o.minDistFrac * per.lag * P.fps));
+    const ev = { stridePeriod: per.lag, periodStrength: per.strength, signals: sig, dir: P.dir, near: P.near };
+    for (const side of ['L', 'R']) {
+      const { H, T } = sig[side], rs = o.rawP ? relSignals(o.rawP, side) : sig[side], range = percentile(rs.H, 0.95) - percentile(rs.H, 0.05), prom = o.promFrac * range;
+      const ic = findPeaks(H, minDist, prom).map(p => ({ f: refine(H, p.i), i: p.i, prom: p.prom }));
+      const negT = Float64Array.from(T, v => -v), rangeT = percentile(rs.T, 0.95) - percentile(rs.T, 0.05);
+      const to = findPeaks(negT, minDist, o.promFrac * rangeT).map(p => ({ f: refine(negT, p.i), i: p.i, prom: p.prom }));
+      ev[side] = { ic: ic.map(e => e.f), to: to.map(e => e.f), icInfo: ic, toInfo: to };
+    }
+    return ev;
+  }
+
+  // cycles of one side from its initial contacts; each has the toe-off inside it
+  function buildCycles(ev, side) {
+    const ic = ev[side].ic, to = ev[side].to, out = [];
+    const durs = []; for (let k = 0; k + 1 < ic.length; k++) durs.push(ic[k + 1] - ic[k]);
+    const med = median(durs);
+    for (let k = 0; k + 1 < ic.length; k++) {
+      const a = ic[k], b = ic[k + 1], d = b - a;
+      const inside = to.filter(t => t > a && t < b);
+      const ok = inside.length >= 1 && d > 0.6 * med && d < 1.5 * med;
+      const t0 = inside.length ? inside.reduce((p, q) => Math.abs(q - (a + 0.6 * d)) < Math.abs(p - (a + 0.6 * d)) ? q : p) : null;
+      out.push({ a, b, to: t0, valid: ok });
+    }
+    return out;
+  }
+
+  // Temporal parameters from events given in frames (works for student taps or model events)
+  function temporalParams(ev, fps) {
+    const res = { strideTime: { L: [], R: [] }, stepTime: [], stance: { L: [], R: [] }, swing: { L: [], R: [] }, ds: { L: [], R: [] }, notes: [] };
+    const all = [];
+    for (const s of ['L', 'R']) for (const f of (ev[s] && ev[s].ic) || []) all.push({ s, f });
+    all.sort((p, q) => p.f - q.f);
+    for (let k = 0; k + 1 < all.length; k++) {
+      if (all[k].s !== all[k + 1].s) res.stepTime.push((all[k + 1].f - all[k].f) / fps);
+      else res.notes.push('Two ' + all[k].s + ' contacts in a row near frame ' + Math.round(all[k].f));
+    }
+    for (const s of ['L', 'R']) {
+      const o = s === 'L' ? 'R' : 'L', ic = (ev[s] && ev[s].ic || []).slice().sort((a, b) => a - b), to = (ev[s] && ev[s].to || []).slice().sort((a, b) => a - b);
+      const oic = (ev[o] && ev[o].ic || []).slice().sort((a, b) => a - b), oto = (ev[o] && ev[o].to || []).slice().sort((a, b) => a - b);
+      for (let k = 0; k + 1 < ic.length; k++) {
+        const a = ic[k], b = ic[k + 1], T = b - a; res.strideTime[s].push(T / fps);
+        const t = to.find(v => v > a && v < b);
+        if (t !== undefined) { res.stance[s].push(100 * (t - a) / T); res.swing[s].push(100 * (1 - (t - a) / T)); }
+        const ob = oic.find(v => v > a && v < b), ot = oto.find(v => v > a && v < b);
+        if (t !== undefined && ob !== undefined && ot !== undefined && ot < ob) res.ds[s].push(100 * ((ot - a) + (t - ob)) / T);
+      }
+    }
+    const strides = res.strideTime.L.concat(res.strideTime.R);
+    res.cadence = res.stepTime.length ? 60 / mean(res.stepTime) : (strides.length ? 120 / mean(strides) : NaN);
+    return res;
+  }
+
+  // sagittal joint angles (deg) for one side; hip & knee flexion positive, ankle dorsiflexion positive
+  function jointAngles(P, side) {
+    const S = k => P.s[LM[side + k]], sh = S('SH'), hip = S('HIP'), kn = S('KNEE'), an = S('ANK'), he = S('HEEL'), to = S('TOE'), n = P.n, d = P.dir;
+    const hipA = new Float64Array(n), kneeA = new Float64Array(n), ankA = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const fwd = (p, q, k) => d * (q.x[k] - p.x[k]), up = (p, q, k) => -(q.y[k] - p.y[k]);
+      const thigh = Math.atan2(fwd(hip, kn, i), -up(hip, kn, i)), shank = Math.atan2(fwd(kn, an, i), -up(kn, an, i));
+      const trunk = Math.atan2(fwd(hip, sh, i), up(hip, sh, i)), foot = Math.atan2(up(he, to, i), fwd(he, to, i));
+      hipA[i] = rad2deg(thigh + trunk); kneeA[i] = rad2deg(thigh - shank); ankA[i] = rad2deg(foot - shank);
+    }
+    return { hip: hipA, knee: kneeA, ankle: ankA };
+  }
+
+  function normaliseCycles(series, cycles, np) {
+    np = np || 101; const curves = [];
+    for (const c of cycles) {
+      if (!c.valid) continue;
+      const cv = new Float64Array(np);
+      for (let k = 0; k < np; k++) {
+        const f = c.a + (c.b - c.a) * k / (np - 1), i0 = Math.floor(f), i1 = Math.min(i0 + 1, series.length - 1), t = f - i0;
+        cv[k] = series[i0] * (1 - t) + series[i1] * t;
+      }
+      curves.push(cv);
+    }
+    const mu = new Float64Array(np), sg = new Float64Array(np);
+    for (let k = 0; k < np; k++) { const col = curves.map(c => c[k]); mu[k] = mean(col); sg[k] = sd(col); }
+    return { curves, mean: mu, sd: sg };
+  }
+
+  
+  return { LM, median, mean, sd, percentile, lowpass, findPeaks, prepare, relSignals, detectEvents, buildCycles, temporalParams, jointAngles, normaliseCycles };
+})();
+if (typeof module !== 'undefined') module.exports = GaitCore;
+
+</script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), G = GaitCore;
+  const S = { pose: null, P: null, ev: null, fps: 30, n: 0, side: 'R', speed: null, legM: null, taps: { L: { ic: [], to: [] }, R: { ic: [], to: [] } }, mode: 'ic', cur: 0, video: null, ref: null, fc: 10, prom: 0.3, clips: [], cancel: false, cal: null, heel: {}, pick: null, scale: null };
+  window.__gait = { S, G };
+  const fmt = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '–';
+  const ms = (m, s, d = 2) => Number.isFinite(m) ? fmt(m, d) + (Number.isFinite(s) ? ' ± ' + fmt(s, d) : '') : '–';
+  const col = { L: getComputedStyle(document.documentElement).getPropertyValue('--left').trim() || '#14508f', R: getComputedStyle(document.documentElement).getPropertyValue('--right').trim() || '#b3412f' };
+
+  /* ---------- questions ---------- */
+  function mcq(id, q, opts, ans, expl) {
+    const el = $(id); el.className = 'q';
+    el.innerHTML = '<p><b>' + q + '</b></p>' + opts.map((o, i) => '<button class="opt" data-i="' + i + '">' + o + '</button>').join('') + '<p class="fb"></p>';
+    el.querySelectorAll('.opt').forEach(b => b.onclick = () => { const ok = +b.dataset.i === ans; b.classList.add(ok ? 'good' : 'bad'); el.querySelector('.fb').textContent = ok ? 'Correct. ' + expl : 'Not quite. Look again at your numbers and try another.'; });
+  }
+  function setupQuestions() {
+    mcq('q1', 'The time between consecutive left-foot contacts is the…', ['Step time', 'Stride time', 'Cadence', 'Swing time'], 1, 'A stride is one full gait cycle of one foot.');
+    mcq('q2', 'Your step time is about half your stride time. Why?', ['One foot is faster than the other', 'A stride contains two steps, one for each foot', 'Tapping error', 'The belt speed changes'], 1, 'Left contact, right contact, left contact = two steps = one stride.');
+    mcq('q3', 'The walker speeds up on the treadmill but keeps the same cadence. What must change?', ['Step length gets longer', 'Step length gets shorter', 'Step time gets longer', 'Nothing'], 0, 'Speed = step length × step frequency, so with the same cadence a faster belt means longer steps.');
+    mcq('q8', 'Both legs have the same stride time, but the right leg has the longer stance time. What must be true of the right leg?', ['Its swing time is shorter', 'Its swing time is longer', 'Its stride time is longer', 'Its cadence is higher'], 0, 'Stance plus swing equals stride time. With the same stride time, a longer stance leaves less time for swing.');
+    mcq('q9', 'The left step is longer than the right step, but both steps take the same time. What would the belt-speed estimate show?', ['A longer left step', 'The same step length for both legs', 'A longer right step', 'Nothing can be estimated'], 1, 'The estimate is belt speed × step time. It uses only time and speed, so it gives the average step length for both legs and hides the difference.');
+    mcq('q4', 'Which is normally longer for one leg?', ['Swing', 'Stance', 'They are equal', 'It depends on the leg'], 1, 'Stance is about 60% of the cycle in comfortable walking; swing is about 40%.');
+    mcq('q5', 'Which markerless motion capture model did we use?', ['OpenPose', 'MediaPipe BlazePose', 'Tracker', 'Kinovea'], 1, 'MediaPipe BlazePose, developed by Google, estimates 33 body landmarks in each frame.');
+    mcq('q10', 'How does a markerless model estimate the positions of the body landmarks, and so the segment lengths?', ['It measures them from markers placed on the skin', 'A machine-learning model, trained on many labelled images, predicts the landmark positions in each frame, and segment lengths come from the distances between them', 'It uses the accelerometer in the phone', 'It looks up the length of each segment in a table of average body sizes'], 1, 'The landmarks are predicted by a trained neural network, not measured. Because each frame is estimated separately, segment lengths can vary a little from frame to frame.');
+    mcq('q6', 'Which joint has two separate flexion peaks in one gait cycle?', ['Hip', 'Knee', 'Ankle', 'None'], 1, 'The knee flexes a little after contact (shock absorption) and a lot in swing.');
+    mcq('q7', 'Your curves are noisier than a published average curve. Which is the most likely reason?', ['Published data are wrong', 'Landmark jitter and fewer strides', 'The knee is not a hinge', 'Gravity'], 1, 'An average of many strides from a lab system is smoother than a few strides from a phone video.');
+  }
+
+  /* ---------- player ---------- */
+  function resizeWrap() {
+    const wrap = $('vidwrap'); const cv = $('cv'), asp = (S.video && S.video.videoWidth) ? S.video.videoWidth / S.video.videoHeight : cv.width / cv.height;
+    const wide = window.matchMedia('(min-width:900px)').matches, box = $('sticky').firstElementChild;
+    const maxW = wide ? box.clientWidth : box.clientWidth - 28;
+    const maxH = wide ? window.innerHeight - 250 : window.innerHeight * (S.bigVid ? 0.42 : 0.26);
+    wrap.style.width = Math.max(120, Math.min(maxW, maxH * asp)) + 'px';
+  }
+  if (typeof document !== 'undefined') $('bigvid').onclick = () => { S.bigVid = !S.bigVid; $('bigvid').textContent = S.bigVid ? 'Smaller video' : 'Larger video'; resizeWrap(); };
+  window.addEventListener('resize', () => { resizeWrap(); drawAll(); });
+
+  function setFrame(i, fromScrub) {
+    if (!S.n) return;
+    i = Math.max(0, Math.min(S.n - 1, Math.round(i))); S.cur = i;
+    if (!fromScrub) $('scrub').value = i;
+    $('frameinfo').textContent = 'frame ' + (i + 1) + '/' + S.n + ' · ' + (i / S.fps).toFixed(3) + ' s';
+    if (S.video) S.video.currentTime = (i + 0.5) / S.fps;
+    drawOverlay(); drawPlots(); drawKin();
+  }
+  let playing = false, lastT = 0, acc = 0;
+  function stopPlay() { playing = false; $('play').textContent = 'Play'; }
+  function togglePlay() { if (playing) return stopPlay(); playing = true; $('play').textContent = 'Pause'; lastT = performance.now(); acc = 0; requestAnimationFrame(tick); }
+  function tick(t) {
+    if (!playing) return; const rate = parseFloat($('rate').value); acc += (t - lastT) / 1000 * S.fps * rate; lastT = t;
+    const st = Math.floor(acc); if (st >= 1) { acc -= st; setFrame(S.cur + st >= S.n ? 0 : S.cur + st); }
+    requestAnimationFrame(tick);
+  }
+  $('scrub').oninput = e => { stopPlay(); setFrame(+e.target.value, true); };
+  $('b-10').onclick = () => { stopPlay(); setFrame(S.cur - 10); }; $('b-1').onclick = () => { stopPlay(); setFrame(S.cur - 1); };
+  $('b+1').onclick = () => { stopPlay(); setFrame(S.cur + 1); }; $('b+10').onclick = () => { stopPlay(); setFrame(S.cur + 10); };
+  $('play').onclick = togglePlay;
+
+  /* ---------- drawing the walker / overlay ---------- */
+  const SK = [[11, 23], [23, 25], [25, 27], [27, 29], [29, 31], [27, 31], [12, 24], [24, 26], [26, 28], [28, 30], [30, 32], [28, 32]];
+  function lmAt(i, idx) { const o = (i * 33 + idx) * 3, d = S.pose.data; return [d[o], d[o + 1], d[o + 2]]; }
+  function drawSkeleton(ctx, W, H, i) {
+    const P = S.pose; if (!P || i >= P.n) return;
+    ctx.lineWidth = Math.max(2, W / 260);
+    for (const [a, b] of SK) {
+      const A = lmAt(i, a), B = lmAt(i, b); if (A[2] < 0.3 || B[2] < 0.3) continue;
+      const side = a % 2 === 1 ? 'L' : 'R'; ctx.strokeStyle = col[side]; ctx.globalAlpha = Math.min(A[2], B[2]) > 0.93 ? 1 : 0.65;
+      ctx.beginPath(); ctx.moveTo(A[0] * W, A[1] * H); ctx.lineTo(B[0] * W, B[1] * H); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (const idx of [11, 12, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]) { const A = lmAt(i, idx); if (A[2] < 0.3) continue; ctx.fillStyle = col[idx % 2 === 1 ? 'L' : 'R']; ctx.beginPath(); ctx.arc(A[0] * W, A[1] * H, Math.max(3, W / 170), 0, 7); ctx.fill(); }
+  }
+  function drawOverlay() {
+    const cv = $('cv'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    if ($('showlm').checked && S.pose) drawSkeleton(ctx, W, H, S.cur);
+    drawPicks(ctx, W, H);
+    // event flags at the current frame
+    ctx.font = Math.round(W / 28) + 'px system-ui'; let y = Math.round(W / 24);
+    const flag = (txt, c) => { ctx.fillStyle = c; ctx.fillText(txt, 8, y); y += Math.round(W / 22); };
+    for (const s of ['L', 'R']) for (const k of ['ic', 'to']) if (S.taps[s][k].includes(S.cur)) flag('manual: ' + sideName(s) + ' ' + (k === 'ic' ? 'contact' : 'toe-off'), col[s]);
+    if (S.ev && $('showlm').checked) for (const s of ['L', 'R']) for (const k of ['ic', 'to']) if (S.ev[s][k].some(f => Math.round(f) === S.cur)) flag('model: ' + sideName(s) + ' ' + (k === 'ic' ? 'contact' : 'toe-off'), col[s]);
+  }
+  function sideName(s) { return (s === 'L' ? 'left' : 'right'); }
+  if (typeof document !== 'undefined') $('vid').addEventListener('seeked', drawOverlay);
+
+  /* ---------- taps ---------- */
+  function updateTapLabels() {
+    for (const s of ['L', 'R']) for (const k of ['ic', 'to']) $('tap' + s + k).textContent = (s === 'L' ? 'Left ' : 'Right ') + (k === 'ic' ? 'contact' : 'toe-off') + (S.side === s ? '' : ' (far)');
+  }
+  function tap(side, kind) {
+    if (!S.n) return; const a = S.taps[side][kind]; if (!a.includes(S.cur)) { a.push(S.cur); a.sort((x, y) => x - y); }
+    if (navigator.vibrate) navigator.vibrate(12); renderAll(); drawOverlay();
+  }
+  for (const s of ['L', 'R']) for (const k of ['ic', 'to']) $('tap' + s + k).onclick = () => tap(s, k);
+  $('hidevid').onclick = () => { const h = $('vidwrap').classList.toggle('hide'); $('hidevid').textContent = h ? 'Show video' : 'Hide video'; };
+  function evName(s, kind, f, ix) { const n = kind === 'ic' ? ix + 1 : S.taps[s].ic.filter(x => x < f).length; return (kind === 'ic' ? 'IC' : 'TO') + '_' + s + '_' + n + '_' + (f / S.fps).toFixed(3); }
+  function chips(id, kind) {
+    const el = $(id); let h = '';
+    for (const s of ['L', 'R']) { h += '<div class="small">' + (s === 'L' ? 'Left' : 'Right') + (kind === 'ic' ? ' contacts' : ' toe-offs') + '</div><div class="chips">'; h += S.taps[s][kind].map((f, ix) => '<span class="chip ' + s + '" data-s="' + s + '" data-k="' + kind + '" data-f="' + f + '">' + evName(s, kind, f, ix) + ' ×</span>').join('') || '<span class="small">none yet</span>'; h += '</div>'; }
+    el.innerHTML = h;
+    el.querySelectorAll('.chip').forEach(c => c.onclick = e => { const a = S.taps[c.dataset.s][c.dataset.k], f = +c.dataset.f; if (e.offsetX > c.clientWidth - 18) { a.splice(a.indexOf(f), 1); renderAll(); drawOverlay(); } else setFrame(f); });
+  }
+
+  /* ---------- tables ---------- */
+  const table = (head, rows) => '<table><tr>' + head.map((h, i) => '<th class="' + (i ? 'n' : '') + '">' + h + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map((c, i) => '<td class="' + (i ? 'n' : '') + '">' + c + '</td>').join('') + '</tr>').join('') + '</table>';
+  const statStr = (a, d = 2) => a.length ? ms(G.mean(a), G.sd(a), d) + ' (n=' + a.length + ')' : '–';
+
+  function tapParams() { return G.temporalParams(S.taps, S.fps); }
+  function stanceSwing(s, src) {
+    src = src || S.taps; const ic = src[s].ic, to = src[s].to, st = [], sw = [], pc = [];
+    for (let i = 0; i + 1 < ic.length; i++) { const x = to.filter(f => f > ic[i] && f < ic[i + 1]); if (x.length !== 1) continue; const T = ic[i + 1] - ic[i]; st.push((x[0] - ic[i]) / S.fps); sw.push((ic[i + 1] - x[0]) / S.fps); pc.push(100 * (x[0] - ic[i]) / T); }
+    return { st, sw, pc };
+  }
+  /* events by step n: the n-th initial contact and the first toe-off after it (before the next contact), in seconds */
+  function stepEvents(s) {
+    const ic = S.taps[s].ic, to = S.taps[s].to, out = [];
+    for (let i = 0; i < ic.length; i++) { const x = to.find(f => f > ic[i] && (i + 1 >= ic.length || f < ic[i + 1])); out.push({ ic: ic[i] / S.fps, to: x === undefined ? null : x / S.fps }); }
+    return out;
+  }
+  function renderGrid() {
+    const R = stepEvents('R'), L = stepEvents('L'), n = Math.max(R.length, L.length), c = v => v === null || v === undefined ? '–' : v.toFixed(3);
+    let h = '<table><tr><th rowspan="2">Step</th><th colspan="2" class="c">Right leg</th><th colspan="2" class="c">Left leg</th></tr><tr><th class="n">Initial contact</th><th class="n">Toe-off</th><th class="n">Initial contact</th><th class="n">Toe-off</th></tr>';
+    for (let k = 0; k < n; k++) h += '<tr><td>' + (k + 1) + '</td><td class="n">' + c(R[k] && R[k].ic) + '</td><td class="n">' + c(R[k] && R[k].to) + '</td><td class="n">' + c(L[k] && L[k].ic) + '</td><td class="n">' + c(L[k] && L[k].to) + '</td></tr>';
+    $('s1grid').innerHTML = h + '</table>';
+  }
+  function renderS1() {
+    chips('s1chips', 'ic'); chips('s1tochips', 'to'); const t = tapParams(), nL = S.taps.L.ic.length, nR = S.taps.R.ic.length, need = 5;
+    $('s1count').textContent = 'Left ' + nL + ' of ' + need + ' · Right ' + nR + ' of ' + need;
+    const done = nL >= need && nR >= need; $('s1exp').classList.toggle('hide', !done);
+    if (!done) return;
+    const tL = S.taps.L.to.length, tR = S.taps.R.to.length, toDone = tL >= need && tR >= need;
+    $('s1tocount').textContent = 'Left ' + tL + ' of ' + need + ' · Right ' + tR + ' of ' + need;
+    $('s1calc').classList.toggle('hide', !toDone); $('s1after').classList.toggle('hide', !(toDone && S.practiced));
+    $('s1prec').textContent = '1/' + fmt(S.fps, S.fps % 1 ? 2 : 0) + ' s = ' + fmt(1000 / S.fps, 1) + ' ms';
+    if (toDone) renderGrid();
+    if (!(toDone && S.practiced)) return;
+    const L = stanceSwing('L'), R = stanceSwing('R');
+    const rows = [['Stride time, left (s)', statStr(t.strideTime.L, 3)], ['Stride time, right (s)', statStr(t.strideTime.R, 3)], ['Step time (s)', statStr(t.stepTime, 3)], ['Cadence (steps/min)', fmt(t.cadence, 1)], ['Stance time, left (s)', statStr(L.st, 3)], ['Stance time, right (s)', statStr(R.st, 3)], ['Swing time, left (s)', statStr(L.sw, 3)], ['Swing time, right (s)', statStr(R.sw, 3)], ['Stance, left (% of cycle)', statStr(L.pc, 1)], ['Stance, right (% of cycle)', statStr(R.pc, 1)]];
+    let h = table(['Measure', 'Value (mean ± SD)'], rows);
+    if (t.notes.length) h += '<p class="warn">Check the labelled events: ' + t.notes.slice(0, 2).join('; ') + '. Contacts should alternate left, right, left, right.</p>';
+    const sp = speedMs(); $('s1caption').textContent = 'Table 1. Gait parameters during treadmill walking' + (sp ? ' at ' + (sp / 0.44704).toFixed(1) + ' mph' : '') + '. Parameters were estimated from side-view video recorded at ' + fmt(S.fps, S.fps % 1 ? 2 : 0) + ' frames per second, using manual frame-by-frame labelling of initial contacts and toe-offs (5 per foot). Values are mean ± SD (number of steps or strides).';
+    $('s1res').innerHTML = h;
+  }
+  if (typeof document !== 'undefined') $('pr-check').onclick = () => {
+    const st = parseFloat($('pr-st').value), sw = parseFloat($('pr-sw').value), ev = stepEvents('R'), ok = Number.isFinite;
+    let msg = '', good = false;
+    if (ev.length < 3 || ev[1].to === null) msg = 'Label a toe-off after your second right initial contact first.';
+    else if (!ok(st) || !ok(sw)) msg = 'Enter your calculated stance time and swing time.';
+    else {
+      const es = ev[1].to - ev[1].ic, ew = ev[2].ic - ev[1].to;
+      if (Math.abs(st - es) > 0.0025) msg = 'Not quite. Stance time = TO_R_2 − IC_R_2.';
+      else if (Math.abs(sw - ew) > 0.0025) msg = 'Stance is correct. Swing time = IC_R_3 − TO_R_2.';
+      else { good = true; msg = 'Correct. Stance time ' + fmt(es, 3) + ' s and swing time ' + fmt(ew, 3) + ' s. Together they make up the stride time of ' + fmt(es + ew, 3) + ' s.'; }
+    }
+    $('pr-fb').textContent = msg; if (good) { S.practiced = true; renderS1(); }
+  };
+  function speedMs() { const v = parseFloat($('speed').value); if (!Number.isFinite(v) || v <= 0) return null; const u = $('speedunit').value; return u === 'kmh' ? v / 3.6 : u === 'mph' ? v * 0.44704 : v; }
+  function renderS2() {
+    S.speed = speedMs(); const t = tapParams(), strides = t.strideTime.L.concat(t.strideTime.R);
+    renderS2Direct();
+    if (!S.speed) { $('s2res').innerHTML = '<p class="small">Enter the belt speed to estimate step and stride length.</p>'; return; }
+    if (!strides.length || !t.stepTime.length) { $('s2res').innerHTML = '<p class="small">Belt speed is ' + fmt(S.speed, 2) + ' m/s. Label contacts in section 1 to get lengths.</p>'; return; }
+    const sl = strides.map(x => x * S.speed), st = t.stepTime.map(x => x * S.speed);
+    $('s2res').innerHTML = '<h3>Estimated Step and Stride Length</h3><p class="caption">Table 2. Average step length and stride length during treadmill walking' + (S.speed ? ' at ' + (S.speed / 0.44704).toFixed(1) + ' mph' : '') + ', estimated from belt speed and the measured step and stride times. Values are mean ± SD (number of steps or strides).</p>' +
+      table(['Measure', 'Value (mean ± SD)'], [['Belt speed (m/s)', fmt(S.speed, 2)], ['Stride length (m)', statStr(sl, 2)], ['Step length (m)', statStr(st, 2)], ['Cadence (steps/min)', fmt(t.cadence, 1)]]);
+  }
+  $('speed').oninput = $('speedunit').onchange = () => { renderS2(); renderS4(); };
+
+  /* ---------- direct step-length measurement (optional) ---------- */
+  const evKey = (s, ix) => s + '|' + ix;
+  function pickPts() { return S.pick ? S.pick.pts : []; }
+  function startPick(kind, key, f) {
+    if (!S.n) return; if (f !== undefined) setFrame(f); S.pick = { kind, key, f: S.cur, pts: [] };
+    $('calinfo').textContent = kind === 'cal' ? 'Tap the back of the heel on the video.' : '';
+    $('cv').style.cursor = 'crosshair'; renderS2Direct(); drawOverlay();
+  }
+  function pickMsg() { if (!S.pick) return ''; const n = S.pick.pts.length; return S.pick.kind === 'cal' ? (n === 0 ? 'Tap the back of the heel on the video.' : 'Now tap the tip of the toe.') : (n === 0 ? 'Tap the heel of the REAR foot.' : 'Now tap the heel of the FRONT foot.'); }
+  function renderS2Direct() {
+    const sel = $('s2ev'); if (!sel) return;
+    let opts = ''; for (const s of ['R', 'L']) S.taps[s].ic.forEach((f, ix) => { opts += '<option value="' + evKey(s, ix) + '">' + evName(s, 'ic', f, ix) + '</option>'; });
+    if (sel.dataset.sig !== opts) { const old = sel.value; sel.innerHTML = opts; sel.dataset.sig = opts; if (old && sel.querySelector('option[value="' + old + '"]')) sel.value = old; }
+    const c = S.cal, px = c ? Math.hypot(c.x2 - c.x1, c.y2 - c.y1) : 0;
+    const cm = parseFloat($('shoecm').value), scale = (c && cm > 0 && px > 0) ? cm / 100 / px : null;
+    S.scale = scale;
+    $('calinfo').textContent = S.pick ? pickMsg() : (scale ? 'Scale: ' + fmt(px, 0) + ' px = ' + fmt(cm, 1) + ' cm (1 px = ' + fmt(scale * 1000, 2) + ' mm).' : 'Not calibrated yet.');
+    const rows = [], byS = { L: [], R: [] };
+    for (const s of ['R', 'L']) S.taps[s].ic.forEach((f, ix) => { const h = S.heel[evKey(s, ix)]; if (h && h.f === f && scale) { const len = Math.abs(h.x2 - h.x1) * scale; byS[s].push(len); rows.push([evName(s, 'ic', f, ix), fmt(len, 3)]); } });
+    let h = '';
+    if (!scale) h = '<p class="small">Calibrate first.</p>';
+    else if (!rows.length) h = '<p class="small">No steps measured yet.</p>';
+    else {
+      h = table(['Step (leading foot contact)', 'Step length (m)'], rows);
+      const tp = tapParams(), est = S.speed && tp.stepTime.length ? S.speed * G.mean(tp.stepTime) : null;
+      h += table(['Summary', 'Left', 'Right'], [['Step length, measured (m)', statStr(byS.L, 2), statStr(byS.R, 2)]].concat(est ? [['Step length, from belt speed (m)', fmt(est, 2), fmt(est, 2)]] : []));
+    }
+    $('s2dres').innerHTML = h;
+  }
+  if (typeof document !== 'undefined') {
+    $('shoecm').oninput = renderS2Direct;
+    $('calbtn').onclick = () => startPick('cal');
+    $('heelbtn').onclick = () => { const v = $('s2ev').value; if (!v) return; const [s, ix] = v.split('|'); startPick('heel', v, S.taps[s].ic[+ix]); };
+    $('s2ev').onchange = () => { const v = $('s2ev').value; if (!v) return; const [s, ix] = v.split('|'); setFrame(S.taps[s].ic[+ix]); };
+    $('cv').addEventListener('click', e => {
+      if (!S.pick) return; const cv = $('cv'), r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * cv.width, y = (e.clientY - r.top) / r.height * cv.height;
+      S.pick.pts.push([x, y]);
+      if (S.pick.pts.length === 2) { const [p, q] = S.pick.pts; if (S.pick.kind === 'cal') S.cal = { x1: p[0], y1: p[1], x2: q[0], y2: q[1], f: S.pick.f }; else S.heel[S.pick.key] = { x1: p[0], y1: p[1], x2: q[0], y2: q[1], f: S.pick.f }; S.pick = null; cv.style.cursor = ''; }
+      renderS2Direct(); drawOverlay(); if (S.pick === null) { renderAll(); }
+    });
+  }
+  function drawPicks(ctx, W, H) {
+    const dot = (x, y, c) => { ctx.fillStyle = c; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, W / 500); ctx.beginPath(); ctx.arc(x, y, Math.max(4, W / 160), 0, 7); ctx.fill(); ctx.stroke(); };
+    const seg = (p, q, c) => { ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, W / 400); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); dot(p[0], p[1], c); dot(q[0], q[1], c); };
+    if (S.cal && S.cal.f === S.cur) seg([S.cal.x1, S.cal.y1], [S.cal.x2, S.cal.y2], '#f2c200');
+    for (const k in S.heel) { const h = S.heel[k]; if (h.f === S.cur) seg([h.x1, h.y1], [h.x2, h.y2], '#00b3a4'); }
+    if (S.pick && S.pick.f === S.cur) { const p = S.pick.pts; p.forEach(q => dot(q[0], q[1], S.pick.kind === 'cal' ? '#f2c200' : '#00b3a4')); }
+  }
+
+  function renderS3() {
+    const t = tapParams(), L = stanceSwing('L');
+    const sides = ['L', 'R'].filter(s => t.stance[s].length);
+    $('s3res').innerHTML = sides.length ? '<p class="caption">Table 3. Stance, swing and double support as a percentage of the gait cycle. Values are mean ± SD (number of strides).</p>' + table(['Measure', 'Left', 'Right'], [['Stance (% of cycle)', ...['L', 'R'].map(s => statStr(t.stance[s], 1))], ['Swing (% of cycle)', ...['L', 'R'].map(s => statStr(t.swing[s], 1))], ['Double support (% of cycle)', ...['L', 'R'].map(s => statStr(t.ds[s], 1))]]) : '<p class="small">Label contacts and toe-offs for at least one full stride to see stance and swing.</p>';
+    $('s3ex').innerHTML = L.st.length ? '<b>Sample Calculation:</b> left stance time ' + fmt(L.st[0], 3) + ' s ÷ stride time ' + fmt(L.st[0] + L.sw[0], 3) + ' s × 100 = ' + fmt(L.pc[0], 1) + '%. The remaining ' + fmt(100 - L.pc[0], 1) + '% is swing.' : '';
+    drawTimeline();
+  }
+  function drawTimeline() {
+    const cv = $('timeline'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+    ctx.font = '12px system-ui'; let ref = null;
+    for (const s of ['L', 'R']) { const ic = S.taps[s].ic, to = S.taps[s].to; for (let k = 0; k + 1 < ic.length && !ref; k++) { const t = to.find(v => v > ic[k] && v < ic[k + 1]); if (t !== undefined) ref = { s, a: ic[k], b: ic[k + 1], to: t }; } }
+    if (!ref) { ctx.fillStyle = '#5b6472'; ctx.fillText('The figure appears when you have one full stride with a toe-off.', 8, 24); $('figcap').textContent = ''; return; }
+    const o = ref.s === 'L' ? 'R' : 'L', X = f => 60 + (w - 76) * (f - ref.a) / (ref.b - ref.a), rows = { [ref.s]: 30, [o]: 58 }, RH = 26;
+    const stances = s => { const out = [], ic = S.taps[s].ic, to = S.taps[s].to; for (const i of ic) { const t = to.find(v => v > i); if (t !== undefined && !out.some(p => p[1] === t)) out.push([i, t]); } if (to.length && (!ic.length || to[0] < ic[0])) out.push([-1e9, to[0]]); return out; };
+    const clip = (a, b) => [Math.max(a, ref.a), Math.min(b, ref.b)];
+    const oto = S.taps[o].to.find(v => v > ref.a && v < ref.b), oic = S.taps[o].ic.find(v => v > ref.a && v < ref.b);
+    ctx.fillStyle = '#1a1a1a'; ctx.fillText(sideName(ref.s)[0].toUpperCase() + sideName(ref.s).slice(1), 6, rows[ref.s] + 17); ctx.fillText(sideName(o)[0].toUpperCase() + sideName(o).slice(1), 6, rows[o] + 17);
+    for (const s of ['L', 'R']) { ctx.fillStyle = '#e6e8ec'; ctx.fillRect(X(ref.a), rows[s], X(ref.b) - X(ref.a), RH); ctx.fillStyle = col[s]; for (const [a, b] of stances(s)) { const [c, d] = clip(a, b); if (d > c) ctx.fillRect(X(c), rows[s], X(d) - X(c), RH); } }
+    // percent labels
+    ctx.fillStyle = '#1a1a1a'; ctx.fillText('0%', X(ref.a) - 6, 20); ctx.fillText('100%', X(ref.b) - 28, 20); const tp = 100 * (ref.to - ref.a) / (ref.b - ref.a); ctx.fillText(Math.round(tp) + '%', X(ref.to) - 10, 20);
+    // phase labels inside the reference foot's bar
+    ctx.font = '11px system-ui'; ctx.fillStyle = '#fff'; const yy = rows[ref.s] + 17;
+    if (oto !== undefined && oic !== undefined && oto < oic) { ctx.fillText('LR', X(ref.a) + 3, yy); ctx.fillText('MSt + TSt', (X(oto) + X(oic)) / 2 - 24, yy); ctx.fillText('PSw', X(oic) + 3, yy); }
+    ctx.fillStyle = '#5b6472'; ctx.fillText('Swing', (X(ref.to) + X(ref.b)) / 2 - 16, yy);
+    // dashed lines and double support brackets
+    if (oto !== undefined && oic !== undefined && oto < oic) {
+      const top = 26, bot = rows[o] + RH + 6, by = bot + 8; ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+      for (const f of [ref.a, oto, oic, ref.to]) { ctx.beginPath(); ctx.moveTo(X(f), top); ctx.lineTo(X(f), by + 4); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.fillStyle = '#1a1a1a'; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+      for (const [a, b] of [[ref.a, oto], [oic, ref.to]]) { ctx.beginPath(); ctx.moveTo(X(a), by); ctx.lineTo(X(b), by); ctx.stroke(); ctx.fillText('Double', (X(a) + X(b)) / 2, by + 14); ctx.fillText('support', (X(a) + X(b)) / 2, by + 26); }
+      ctx.textAlign = 'left';
+    }
+    $('figcap').textContent = 'Figure 1. One gait cycle of the ' + sideName(ref.s) + ' foot, from initial contact (0%) to the next initial contact (100%), derived from the labelled events. Coloured bars show when each foot is on the belt. Dashed lines mark the start and end of the two periods of double support. LR = loading response; MSt + TSt = midstance and terminal stance; PSw = preswing.';
+  }
+
+  /* ---------- model ---------- */
+  function recompute() {
+    if (!S.pose || S.pose.n < S.fps * 2) { S.P = null; S.ev = null; return; }
+    S.P = G.prepare(S.pose, { fc: Math.min(S.fc, S.fps / 2 - 1) }); S.ev = G.detectEvents(S.P, { promFrac: S.prom, rawP: G.prepare(S.pose, { fc: 0 }) });
+  }
+  function compare(tapF, modF, win) { const d = []; let un = 0; for (const t of tapF) { let best = null; for (const m of modF) if (Math.abs(m - t) <= win && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; if (best === null) un++; else d.push(best - t); } return { d, un }; }
+  S.o4 = { sum: false, cmp: false };
+  function keepOpen(id, key) { const d = $(id); if (!d) return; d.open = S.o4[key]; d.ontoggle = () => { S.o4[key] = d.open; }; }
+  /* parameter sets used in the summary and comparison tables */
+  function hxAt(s, f, sc) { const x = S.P.s[G.LM[s + 'HEEL']].x, i = Math.floor(f), t = f - i; return S.P.dir * (x[i] * (1 - t) + x[Math.min(i + 1, x.length - 1)] * t) * sc; }
+  function modelDirect() {
+    if (!S.P || !S.ev) return null; const sc = S.scale || (S.legM ? S.legM / S.P.legPx : null); if (!sc) return null; const ic = [];
+    for (const s of ['L', 'R']) for (const f of S.ev[s].ic) ic.push({ s, f }); ic.sort((a, b) => a.f - b.f);
+    const steps = [], out = { L: [], R: [], stride: [], sc };
+    for (let k = 1; k < ic.length; k++) if (ic[k].s !== ic[k - 1].s) { const len = Math.abs(hxAt(ic[k].s, ic[k].f, sc) - hxAt(ic[k - 1].s, ic[k].f, sc)); steps.push({ s: ic[k].s, len, k }); out[ic[k].s].push(len); }
+    for (let i = 0; i + 1 < steps.length; i++) if (steps[i + 1].k === steps[i].k + 1) out.stride.push(steps[i].len + steps[i + 1].len);
+    return out;
+  }
+  function manualDirect() { const out = { L: [], R: [] }; if (!S.scale) return out; for (const s of ['L', 'R']) S.taps[s].ic.forEach((f, ix) => { const h = S.heel[evKey(s, ix)]; if (h && h.f === f) out[s].push(Math.abs(h.x2 - h.x1) * S.scale); }); return out; }
+  function paramSet(kind) {
+    const src = kind === 'manual' ? S.taps : S.ev, t = G.temporalParams({ L: src.L, R: src.R }, S.fps), A = stanceSwing('L', src), B = stanceSwing('R', src), sp = S.speed || null;
+    const m = [['Stride time, left (s)', t.strideTime.L, 3], ['Stride time, right (s)', t.strideTime.R, 3], ['Step time (s)', t.stepTime, 3], ['Cadence (steps/min)', [t.cadence], 1], ['Stance time, left (s)', A.st, 3], ['Stance time, right (s)', B.st, 3], ['Swing time, left (s)', A.sw, 3], ['Swing time, right (s)', B.sw, 3], ['Stance, left (% of cycle)', A.pc, 1], ['Stance, right (% of cycle)', B.pc, 1]];
+    const d = kind === 'manual' ? manualDirect() : modelDirect(), hasD = d && d.L.length >= 2 && d.R.length >= 2;
+    if (sp) m.push(['Belt speed (m/s)', [sp], 2], ['Stride length, belt speed (m)', t.strideTime.L.concat(t.strideTime.R).map(x => x * sp), 2]);
+    if (hasD && d.stride && d.stride.length) m.push(['Stride length, direct (m)', d.stride, 2]);
+    if (sp) m.push(['Step length, belt speed (m)', t.stepTime.map(x => x * sp), 2]);
+    if (hasD) m.push(['Step length, direct, left (m)', d.L, 2], ['Step length, direct, right (m)', d.R, 2]);
+    return m;
+  }
+  const msStr = (a, d) => a.length > 1 ? ms(G.mean(a), G.sd(a), d) : (a.length ? fmt(a[0], d) : '–');
+  S.o4 = { sum: false, cmp: false };
+  function keepOpen(id, key) { const d = $(id); if (!d) return; d.open = S.o4[key]; d.ontoggle = () => { S.o4[key] = d.open; }; }
+  function renderS4() {
+    const body = $('s4body');
+    if (!S.ev) { body.classList.add('hide'); return; } body.classList.remove('hide');
+    $('fcv').textContent = S.fc + ' Hz'; $('promv').textContent = Math.round(S.prom * 100) + '%';
+    $('s4figcap').textContent = 'Figure 2. Horizontal position of the heel (solid line) and toe (dashed line) relative to the mid-hip, in leg lengths, for the left and right foot, from markerless motion capture. Triangles mark the initial contacts (peaks of the heel curve) and toe-offs (lowest points of the toe curve) found by the model. Short ticks along the bottom mark the manually labelled events. The plot shows a 6 s window around the current video frame (vertical line) and moves as the video plays.';
+    const mk = paramSet('model');
+    let ctl = '<div class="row"><label>Leg length, hip joint to ankle (m) <input id="legm" type="number" step="0.01" min="0.5" max="1.3" value="' + (S.legM || '') + '"></label></div><p class="small">To measure step and stride length directly, the video is scaled using the shoe-length calibration from section 2 if you did it, or otherwise the leg length (distance per pixel = leg length ÷ leg length in pixels).</p>';
+    const md = modelDirect(), lsc = (S.legM && S.P) ? S.legM / S.P.legPx : null;
+    if (md) ctl += '<p class="small">Scale used: ' + fmt(md.sc * 1000, 2) + ' mm per pixel (' + (S.scale ? 'shoe length' : 'leg length') + ')' + (S.scale && lsc ? ' · from leg length: ' + fmt(lsc * 1000, 2) + ' mm per pixel' : '') + '.</p>';
+    const spTxt = S.speed ? ' at ' + (S.speed / 0.44704).toFixed(1) + ' mph' : '';
+    const man = paramSet('manual'), cmpRows = [];
+    for (const [label, a, d] of man) { const m2 = mk.find(r => r[0] === label); if (!m2 || !a.length || !m2[1].length) continue; const ma = G.mean(a), mm = G.mean(m2[1]), ad = Math.abs(mm - ma); cmpRows.push([label, msStr(a, d), msStr(m2[1], d), fmt(ad, d), fmt(100 * ad / Math.abs(ma), 1)]); }
+    $('s4res').innerHTML = '<details id="s4sum"><summary><b>Gait Parameter Summary, Markerless</b></summary>' + ctl + '<p class="caption">Table 4. Gait parameters during treadmill walking' + spTxt + ', estimated from the events detected by markerless motion capture. Values are mean ± SD. Stride and step length are calculated from belt speed and time, or measured directly as the horizontal distance between the heel landmarks at initial contact, scaled using the shoe length or leg length (a left step ends with a left initial contact).</p>' + table(['Measure', 'Value (mean ± SD)'], mk.map(r => [r[0], msStr(r[1], r[2])])) + '<p class="small">Note: there is only one direct stride length because it is calculated as the sum of both steps (one left step and one right step).</p></details>' +
+      '<details id="s4cmp"><summary><b>Comparison with Manual Labelling</b></summary><p class="caption">Table 5. Comparison of gait parameters from manual labelling (section 1) and markerless motion capture' + spTxt + '. Values are mean ± SD. Absolute difference = |markerless − manual|, in the units of the measure. Relative difference (%) = absolute difference ÷ manual value × 100. The manual values come from fewer strides than the markerless values.</p>' + (cmpRows.length ? table(['Measure', 'Manual', 'Markerless', 'Absolute difference', 'Relative difference (%)'], cmpRows) : '<p class="small">Label contacts and toe-offs in section 1 to compare.</p>') + '</details>';
+    keepOpen('s4sum', 'sum'); keepOpen('s4cmp', 'cmp');
+    const lm = $('legm'); if (lm) lm.onchange = () => { S.legM = parseFloat(lm.value) || null; renderS4(); };
+    drawPlots();
+  }
+  function drawPlots() {
+    if (!S.ev) return;
+    for (const s of ['L', 'R']) {
+      const cv = $('plot' + s); if (!cv || !cv.clientWidth) continue; const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+      const sig = S.ev.signals[s], n = sig.H.length, all = Array.from(sig.H).concat(Array.from(sig.T)), lo = G.percentile(all, 0) - 0.05, hi = G.percentile(all, 1) + 0.05, L = 40, B = 20, T0 = 22;
+      const span = Math.min(n, Math.round(6 * S.fps)); let f0 = Math.round(S.cur - span / 2); f0 = Math.max(0, Math.min(n - span, f0)); const f1 = f0 + span - 1;
+      const X = f => L + (w - L - 6) * (f - f0) / (span - 1), Y = v => T0 + (h - B - T0) * (1 - (v - lo) / (hi - lo)), inw = f => f >= f0 && f <= f1;
+      ctx.strokeStyle = '#e1e4e9'; ctx.fillStyle = '#5b6472'; ctx.font = '11px system-ui'; ctx.lineWidth = 1;
+      for (let t = Math.ceil(f0 / S.fps); t * S.fps <= f1; t++) { ctx.beginPath(); ctx.moveTo(X(t * S.fps), T0); ctx.lineTo(X(t * S.fps), h - B); ctx.stroke(); ctx.fillText(t + ' s', Math.min(X(t * S.fps) - 8, w - 28), h - 6); }
+      ctx.fillText('0', 26, Y(0) + 4); ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(w - 6, Y(0)); ctx.stroke();
+      ctx.save(); ctx.translate(11, h / 2 + 30); ctx.rotate(-Math.PI / 2); ctx.fillText('ahead of hips →', 0, 0); ctx.restore();
+      ctx.lineWidth = 1.8; ctx.strokeStyle = col[s]; ctx.beginPath(); for (let i = f0; i <= f1; i++) i > f0 ? ctx.lineTo(X(i), Y(sig.H[i])) : ctx.moveTo(X(i), Y(sig.H[i])); ctx.stroke();
+      ctx.setLineDash([5, 3]); ctx.beginPath(); for (let i = f0; i <= f1; i++) i > f0 ? ctx.lineTo(X(i), Y(sig.T[i])) : ctx.moveTo(X(i), Y(sig.T[i])); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = col[s]; const hv = f => sig.H[Math.round(f)], tv = f => sig.T[Math.round(f)];
+      for (const f of S.ev[s].ic) if (inw(f)) { const x = X(f), y = Y(hv(f)); ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.fill(); }
+      for (const f of S.ev[s].to) if (inw(f)) { const x = X(f), y = Y(tv(f)); ctx.beginPath(); ctx.moveTo(x, y + 8); ctx.lineTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.fill(); }
+      { const lab = (txt, x, y, right) => { ctx.font = '11px system-ui'; const tw = ctx.measureText(txt).width, xx = right ? x - tw - 6 : x; ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(xx - 2, y - 10, tw + 4, 14); ctx.fillStyle = '#1a1a1a'; ctx.fillText(txt, xx, y); };
+        const ics = S.ev[s].ic.filter(inw), ic0 = ics.length > 1 ? ics[1] : ics[0]; if (ic0 !== undefined) { lab('Initial contact', X(ic0) + 8, Y(hv(ic0)) - 2, X(ic0) > w * 0.7); const tf = S.ev[s].to.filter(inw).find(v => v > ic0); if (tf !== undefined) lab('Toe-off', X(tf) + 8, Y(tv(tf)) + 14, X(tf) > w * 0.8); } }
+      ctx.strokeStyle = col[s]; ctx.lineWidth = 2; for (const f of S.taps[s].ic) if (inw(f)) { ctx.beginPath(); ctx.moveTo(X(f), h - B - 12); ctx.lineTo(X(f), h - B); ctx.stroke(); } ctx.setLineDash([2, 2]); for (const f of S.taps[s].to) if (inw(f)) { ctx.beginPath(); ctx.moveTo(X(f), h - B - 12); ctx.lineTo(X(f), h - B); ctx.stroke(); } ctx.setLineDash([]);
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(S.cur), T0); ctx.lineTo(X(S.cur), h - B); ctx.stroke();
+      ctx.fillStyle = '#1a1a1a'; ctx.font = '12px system-ui'; ctx.fillText(sideName(s)[0].toUpperCase() + sideName(s).slice(1) + ' foot' + (S.P && S.P.near === s ? ' (near)' : ' (far)'), L + 4, 14);
+      cv.onclick = e => { const r = cv.getBoundingClientRect(); stopPlay(); setFrame(f0 + (e.clientX - r.left - L) / (w - L - 6) * (span - 1)); };
+    }
+  }
+
+  /* ---------- kinematics ---------- */
+  /* ---------- angular kinematics ---------- */
+  S.joint = 'hip'; S.kmode = 'norm'; S.kin = null; S.kinKey = null;
+  function kinCache() {
+    if (!S.ev || !S.P) { S.kin = null; S.kinKey = null; return null; }
+    if (S.kinKey === S.ev && S.kin) return S.kin;
+    const kin = {}; for (const side of ['L', 'R']) { const cyc = G.buildCycles(S.ev, side); kin[side] = { cyc, valid: cyc.filter(c => c.valid), ang: G.jointAngles(S.P, side) }; }
+    S.kin = kin; S.kinKey = S.ev; return kin;
+  }
+  function kinStats(side, j) {
+    const K = kinCache(); if (!K) return null; const x = K[side].ang[j], out = { all: { mx: [], mn: [] }, st: { mx: [], mn: [] }, sw: { mx: [], mn: [] } };
+    const w = (i0, i1, o) => { let mx = -1e9, mn = 1e9; for (let i = i0; i <= i1; i++) { if (x[i] > mx) mx = x[i]; if (x[i] < mn) mn = x[i]; } o.mx.push(mx); o.mn.push(mn); };
+    for (const c of K[side].valid) { if (c.to === null) continue; const a = Math.round(c.a), b = Math.round(c.b), t = Math.round(c.to); w(a, b, out.all); w(a, t, out.st); w(t, b, out.sw); }
+    return out;
+  }
+  const JN = { hip: 'Hip', knee: 'Knee', ankle: 'Ankle' };
+  const JSIGN = { hip: 'Positive values are hip flexion (thigh in front of the trunk) and negative values are hip extension (thigh behind the trunk).', knee: 'Positive values are knee flexion (bending) and zero is a straight knee.', ankle: 'Positive values are dorsiflexion (toes pulled toward the shin) and negative values are plantarflexion (toes pointed down). Ankle angles are relative to the foot landmarks in this video, so treat the offset with care.' };
+  function drawKin() {
+    const K = kinCache(); if (!K || !$('kL')) return; const j = S.joint, mode = S.kmode, ys = [], NC = {};
+    for (const s of ['L', 'R']) { if (mode === 'norm') { if (K[s].valid.length >= 1) { NC[s] = G.normaliseCycles(K[s].ang[j], K[s].cyc); for (const c of NC[s].curves) for (const v of c) ys.push(v); } } else { const a = K[s].ang[j]; for (let i = 0; i < a.length; i += 3) ys.push(a[i]); } }
+    const ref = (S.ref && S.ref[j] && mode === 'norm') ? S.ref[j] : null; if (ref) for (let k = 0; k <= 100; k++) { ys.push(ref.mean[k] + ref.sd[k], ref.mean[k] - ref.sd[k]); }
+    if (!ys.length) return; const lo = Math.floor(G.percentile(ys, 0) / 10) * 10, hi = Math.ceil(G.percentile(ys, 1) / 10) * 10;
+    for (const s of ['L', 'R']) {
+      const cv = $('k' + s), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w) continue; cv.width = w * dpr; cv.height = h * dpr; const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+      const Lm = 50, Rm = 8, T0 = 22, B = 36, Y = v => T0 + (h - B - T0) * (1 - (v - lo) / (hi - lo)), a = K[s].ang[j], n = a.length;
+      let X, f0 = 0, f1 = 0; if (mode === 'norm') X = p => Lm + (w - Lm - Rm) * p / 100; else { const span = Math.min(n, Math.round(6 * S.fps)); f0 = Math.max(0, Math.min(n - span, Math.round(S.cur - span / 2))); f1 = f0 + span - 1; X = f => Lm + (w - Lm - Rm) * (f - f0) / (span - 1); }
+      ctx.font = '11px system-ui'; ctx.lineWidth = 1; ctx.strokeStyle = '#e1e4e9'; ctx.fillStyle = '#5b6472';
+      for (let v = lo; v <= hi; v += 10) { ctx.beginPath(); ctx.moveTo(Lm, Y(v)); ctx.lineTo(w - Rm, Y(v)); ctx.stroke(); ctx.fillText(v, Lm - 6 - ctx.measureText(String(v)).width, Y(v) + 4); }
+      if (lo < 0 && hi > 0) { ctx.strokeStyle = '#9aa1ad'; ctx.beginPath(); ctx.moveTo(Lm, Y(0)); ctx.lineTo(w - Rm, Y(0)); ctx.stroke(); }
+      if (mode === 'norm') for (let p = 0; p <= 100; p += 20) { ctx.fillStyle = '#5b6472'; ctx.fillText(p, X(p) - (p === 100 ? 12 : p === 0 ? 3 : 6), h - 20); }
+      else for (let t = Math.ceil(f0 / S.fps); t * S.fps <= f1; t++) { ctx.strokeStyle = '#e1e4e9'; ctx.beginPath(); ctx.moveTo(X(t * S.fps), T0); ctx.lineTo(X(t * S.fps), h - B); ctx.stroke(); ctx.fillStyle = '#5b6472'; ctx.fillText(t, X(t * S.fps) - 4, h - 20); }
+      ctx.fillStyle = '#1a1a1a'; ctx.fillText(mode === 'norm' ? 'Gait cycle (%)' : 'Time (s)', Lm + (w - Lm - Rm) / 2 - 30, h - 5);
+      ctx.save(); ctx.translate(12, T0 + (h - B - T0) / 2 + 28); ctx.rotate(-Math.PI / 2); ctx.fillText('Angle (°)', 0, 0); ctx.restore();
+      ctx.font = '12px system-ui'; ctx.fillStyle = col[s]; ctx.fillText(sideName(s)[0].toUpperCase() + sideName(s).slice(1) + ' leg' + (S.P && S.P.near === s ? ' (near)' : ' (far)'), Lm + 4, 14);
+      let mark = null;
+      if (mode === 'norm') {
+        const nc = NC[s]; if (!nc) { ctx.fillStyle = '#5b6472'; ctx.fillText('Fewer than two complete strides.', Lm + 10, T0 + 30); continue; }
+        if (ref) { ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); for (let k = 0; k <= 100; k++) ctx.lineTo(X(k), Y(ref.mean[k] + ref.sd[k])); for (let k = 100; k >= 0; k--) ctx.lineTo(X(k), Y(ref.mean[k] - ref.sd[k])); ctx.fill(); }
+        ctx.strokeStyle = col[s]; ctx.globalAlpha = 0.25; ctx.lineWidth = 1; for (const c of nc.curves) { ctx.beginPath(); for (let k = 0; k <= 100; k++) k ? ctx.lineTo(X(k), Y(c[k])) : ctx.moveTo(X(k), Y(c[k])); ctx.stroke(); } ctx.globalAlpha = 1;
+        ctx.lineWidth = 2.5; ctx.beginPath(); for (let k = 0; k <= 100; k++) k ? ctx.lineTo(X(k), Y(nc.mean[k])) : ctx.moveTo(X(k), Y(nc.mean[k])); ctx.stroke();
+        const tos = K[s].valid.filter(c => c.to !== null).map(c => 100 * (c.to - c.a) / (c.b - c.a)); if (tos.length) { const m = G.mean(tos); ctx.strokeStyle = '#000'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(m), T0); ctx.lineTo(X(m), h - B); ctx.stroke(); ctx.setLineDash([]); }
+        const c = K[s].valid.find(c => S.cur >= c.a && S.cur < c.b); if (c) mark = [X(100 * (S.cur - c.a) / (c.b - c.a)), Y(a[Math.round(S.cur)])];
+      } else {
+        ctx.strokeStyle = col[s]; ctx.lineWidth = 2; ctx.beginPath(); for (let i = f0; i <= f1; i++) i > f0 ? ctx.lineTo(X(i), Y(a[i])) : ctx.moveTo(X(i), Y(a[i])); ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = col[s]; ctx.globalAlpha = 0.5; for (const f of S.ev[s].ic) if (f >= f0 && f <= f1) { ctx.beginPath(); ctx.moveTo(X(f), T0); ctx.lineTo(X(f), h - B); ctx.stroke(); } ctx.setLineDash([3, 3]); for (const f of S.ev[s].to) if (f >= f0 && f <= f1) { ctx.beginPath(); ctx.moveTo(X(f), T0); ctx.lineTo(X(f), h - B); ctx.stroke(); } ctx.setLineDash([]); ctx.globalAlpha = 1;
+        mark = [X(S.cur), Y(a[Math.min(n - 1, Math.round(S.cur))])];
+      }
+      if (mark) { ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(mark[0], T0); ctx.lineTo(mark[0], h - B); ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = col[s]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mark[0], mark[1], 6, 0, 7); ctx.fill(); ctx.stroke(); }
+    }
+  }
+  function renderS5() {
+    const ok = !!(S.ev && S.P); $('s5none').classList.toggle('hide', ok); $('s5body').classList.toggle('hide', !ok); if (!ok) return;
+    const K = kinCache(), j = S.joint, nL = K.L.valid.length, nR = K.R.valid.length;
+    document.querySelectorAll('#kjoint button').forEach(b => b.classList.toggle('sel', b.dataset.j === j)); document.querySelectorAll('#kmode button').forEach(b => b.classList.toggle('sel', b.dataset.m === S.kmode));
+    $('s5cap').textContent = 'Figure 3. ' + JN[j] + ' angle of the left leg (top) and right leg (bottom) ' + (S.kmode === 'norm' ? 'during the gait cycle, from initial contact (0%) to the next initial contact of the same foot (100%). Each thin line is one stride, time-normalized to the gait cycle (left n = ' + nL + ', right n = ' + nR + '), and the thick line is the mean. The dashed vertical line is the mean toe-off. ' : 'over time. Solid vertical lines mark initial contacts and dashed lines mark toe-offs. ') + JSIGN[j] + ' The dot shows the current frame of the video.';
+    const rows = []; for (const jj of ['hip', 'knee', 'ankle']) { const sl = kinStats('L', jj), sr = kinStats('R', jj); for (const [k, lab] of [['all', 'whole cycle'], ['st', 'stance'], ['sw', 'swing']]) { const f = a => a.length ? fmt(G.mean(a), 1) : '–'; rows.push([JN[jj] + ', ' + lab, f(sl[k].mx), f(sl[k].mn), f(sr[k].mx), f(sr[k].mn)].map(x => String(x).replace('-', '\u2212'))); } }
+    $('s5tab').innerHTML = '<p class="caption">Table 6. Maximum and minimum joint angles (°) of the left and right legs over the whole gait cycle and during the stance and swing phases. Values are the mean across strides (left n = ' + nL + ', right n = ' + nR + '). Positive values are flexion (hip, knee) or dorsiflexion (ankle), and negative values are extension or plantarflexion.</p>' + table(['Joint and phase', 'Left max', 'Left min', 'Right max', 'Right min'], rows);
+    drawKin();
+  }
+  if (typeof document !== 'undefined') {
+    document.querySelectorAll('#kjoint button').forEach(b => b.onclick = () => { S.joint = b.dataset.j; renderS5(); });
+    document.querySelectorAll('#kmode button').forEach(b => b.onclick = () => { S.kmode = b.dataset.m; renderS5(); });
+  }
+
+  /* ---------- left vs right (descriptive) ---------- */
+  function stepTimesEnding(s) {
+    const o = s === 'L' ? 'R' : 'L', out = [];
+    for (const f of S.taps[s].ic) { const p = S.taps[o].ic.filter(x => x < f); if (p.length) { const d = (f - p[p.length - 1]) / S.fps; if (d < 1.5) out.push(d); } }
+    return out;
+  }
+  function kneePeak(side) {
+    if (!S.ev || !S.P) return null;
+    try { const cyc = G.buildCycles(S.ev, side), valid = cyc.filter(c => c.valid); if (valid.length < 2) return null; const nc = G.normaliseCycles(G.jointAngles(S.P, side).knee, cyc); let mx = -1e9; for (let k = 50; k <= 100; k++) mx = Math.max(mx, nc.mean[k]); return mx; } catch (e) { return null; }
+  }
+  function kmean(side, j, ph, ext) { const st = kinStats(side, j); if (!st || !st[ph][ext].length) return null; return G.mean(st[ph][ext]); }
+  const ASYM = {
+    3: { rows: [['Stance (% of cycle)', '67.6', '70.4', 'Shorter stance on the left'], ['Swing (% of cycle)', '32.4', '29.6', 'Longer swing on the left'], ['Peak knee flexion in swing (°)', '57', '64', 'Less knee bend on the left'], ['Peak ankle dorsiflexion in stance (°)', '21', '16', 'More dorsiflexion on the left'], ['Minimum ankle angle in stance, peak plantarflexion (°)', '−15', '−24', 'Less push-off on the left (3 mph)'], ['Peak hip extension in stance (°)', '−11', '−13', 'Slightly less on the left']], step: 'about 14%', sl: ['0.75', '0.66'] },
+    4: { rows: [['Stance (% of cycle)', '64.4', '66.5', 'Shorter stance on the left'], ['Swing (% of cycle)', '35.6', '33.5', 'Longer swing on the left'], ['Peak knee flexion in swing (°)', '58', '64', 'Less knee bend on the left'], ['Minimum knee angle in stance (°)', '3', '−3', 'Left knee does not fully extend'], ['Peak ankle dorsiflexion in stance (°)', '21', '17', 'More dorsiflexion on the left']], step: 'about 9%', sl: ['0.83', '0.76'] },
+    5: { rows: [['Stance (% of cycle)', '63.6', '64.8', 'Slightly shorter stance on the left'], ['Swing (% of cycle)', '36.4', '35.2', 'Slightly longer swing on the left'], ['Peak knee flexion in swing (°)', '60', '67', 'Less knee bend on the left'], ['Minimum knee angle in stance (°)', '6', '−1', 'Left knee does not fully extend'], ['Peak ankle dorsiflexion in stance (°)', '21', '14', 'More dorsiflexion on the left']], step: 'about 7%', sl: ['0.87', '0.81'] }
+  };
+  function renderSAex() {
+    const d = $('saex'), k = S.clipSpeed, A = ASYM[k]; d.classList.toggle('hide', !A); if (!A) return;
+    const wasOpen = d.open;
+    $('saexbody').innerHTML = '<p class="small">Note: this example only appears for the course videos.</p><p>The case example in the course videos has a Trendelenburg gait pattern, secondary to congenital hip dysplasia in the left hip. In this case the person also has a leg length discrepancy (shorter on the left leg) and early onset hip osteoarthritis. In the ' + k + ' mph video, the step time (about ' + (k === 3 ? '0.63' : k === 4 ? '0.53' : '0.46') + ' s) and stride time are the same for both legs, but the legs behave differently in other ways:</p>' +
+      '<p class="caption">Table 8. Approximate left and right values for the ' + k + ' mph course video, from the markerless model. Step lengths are scaled using a leg length of 0.853 m. Your values will differ slightly.</p>' + table(['Measure', 'Left', 'Right', 'Comparison'], A.rows.slice(0, 2).concat([['Step length, measured directly (m)', A.sl[0], A.sl[1], 'Longer step on the left']], A.rows.slice(2))) +
+      '<p>A shorter stance on the left, with less knee bend in swing' + (k > 3 ? ' and a knee that does not fully extend in stance' : '') + ', is consistent with a person protecting a painful hip, for example by shortening the time spent loading it.</p>' +
+      '<p>Additionally, the left step length is ' + A.step + ' longer than the right step length, which corresponds to the step that ends with left initial contact (the left foot landing in front of the right). This can only be shown from the directly measured step length, not the belt speed estimate.</p>' +
+      '<p><b>Trendelenburg gait.</b> Trendelenburg gait occurs when the hip abductor muscles cannot keep the pelvis level during single-leg stance, which can happen with hip dysplasia or osteoarthritis. The pelvis drops on the side of the swinging leg, and the trunk often leans over the stance leg to compensate. These movements happen mostly in the frontal plane, so they are hard to see from the side.</p>' +
+      '<p><b>Other things we could look at.</b> From behind: the drop of the pelvis (hip drop) on the swinging side during single-leg stance, the sideways lean of the trunk, and step width. From the side: forward lean of the trunk and foot clearance during swing. In these videos the trunk leans forward more during left stance than right stance, and the left toe clears the belt higher during swing than the right toe. These differences are likely real. For example, a hip drop on the right side while standing on the left leg would lower the right toe and reduce its clearance, which is the pattern we see. Because the left leg is tracked less well, confirm them with a video from the other side or from behind.</p>';
+    d.open = wasOpen;
+  }
+  function renderSA() {
+    const el = $('sares'); if (!el) return; renderSAex();
+    const L = stanceSwing('L'), R = stanceSwing('R'), t = tapParams();
+    if (!(S.practiced && L.st.length && R.st.length)) { el.innerHTML = '<p class="small">Available once you have labelled contacts and toe-offs in section 1.</p>'; return; }
+    const cmp = (a, b, tol, rel, big) => { const d = rel ? (a - b) / ((a + b) / 2) : a - b; return Math.abs(d) < tol ? 'About the same' : (d > 0 ? 'Left ' + big : 'Right ' + big); };
+    const rows = [], add = (name, a, b, d, tol, rel, word) => rows.push([name, fmt(a, d), fmt(b, d), cmp(a, b, tol, rel, word)]);
+    const sL = stepTimesEnding('L'), sR = stepTimesEnding('R');
+    if (sL.length && sR.length) add('Step time (s)', G.mean(sL), G.mean(sR), 3, 0.02, true, 'longer');
+    add('Stride time (s)', G.mean(t.strideTime.L), G.mean(t.strideTime.R), 3, 0.02, true, 'longer');
+    add('Stance time (s)', G.mean(L.st), G.mean(R.st), 3, 0.02, true, 'longer');
+    add('Swing time (s)', G.mean(L.sw), G.mean(R.sw), 3, 0.02, true, 'longer');
+    add('Stance (% of cycle)', G.mean(L.pc), G.mean(R.pc), 1, 0.02, true, 'longer');
+    add('Swing (% of cycle)', 100 - G.mean(L.pc), 100 - G.mean(R.pc), 1, 0.02, true, 'longer');
+    const dm = { L: [], R: [] }; for (const s of ['L', 'R']) S.taps[s].ic.forEach((f, ix) => { const h = S.heel[evKey(s, ix)]; if (h && h.f === f && S.scale) dm[s].push(Math.abs(h.x2 - h.x1) * S.scale); });
+    if (dm.L.length >= 2 && dm.R.length >= 2 && cmp(G.mean(dm.L), G.mean(dm.R), 0.03, true, 'longer') !== 'About the same') add('Step length, measured directly (m)', G.mean(dm.L), G.mean(dm.R), 2, 0.03, true, 'longer');
+    const kin = [['Peak knee flexion in swing (°)', 'knee', 'sw', 'mx'], ['Peak ankle dorsiflexion in stance (°)', 'ankle', 'st', 'mx'], ['Peak hip extension in stance (°)', 'hip', 'st', 'mn']]; let hasK = false;
+    for (const [name, j, ph, ext] of kin) { const a = kmean('L', j, ph, ext), b = kmean('R', j, ph, ext); if (a !== null && b !== null) { hasK = true; if (j === 'hip') rows.push([name, fmt(a, 1), fmt(b, 1), cmp(-a, -b, 3, false, 'more extended')]); else add(name, a, b, 1, 3, false, j === 'knee' ? 'bends more' : 'larger'); } }
+    el.innerHTML = '<p class="caption">Table 7. Left and right legs compared. Values are means from your measurements. The last column describes the difference in words.</p>' + table(['Measure', 'Left', 'Right', 'Comparison'], rows.map(r => r.map((x, i) => i === 1 || i === 2 ? String(x).replace('-', '\u2212') : x))) +
+      ((dm.L.length >= 2 && dm.R.length >= 2 && hasK) ? '' : '<p class="small">' + (dm.L.length >= 2 && dm.R.length >= 2 ? '' : 'Step length is not shown because it needs the optional direct measurement in section 2. ') + (hasK ? '' : 'Joint angle measures appear after the model has run (section 4).') + '</p>');
+  }
+
+  /* ---------- sections visibility & rendering ---------- */
+  function renderAll() { renderS1(); renderS2(); renderS3(); renderS4(); renderS5(); renderSA(); }
+  function drawAll() { drawOverlay(); drawTimeline(); drawPlots(); drawKin(); }
+  function showSections() { ['s1', 's2', 's3', 's4', 's5', 'sa', 's6'].forEach(id => $(id).classList.remove('hide')); $('sticky').classList.remove('hide'); }
+
+  /* ---------- sources ---------- */
+  function resetFor() { stopPlay(); S.taps = { L: { ic: [], to: [] }, R: { ic: [], to: [] } }; S.pose = null; S.P = null; S.ev = null; S.cur = 0; S.clipSpeed = null; S.speed = null; S.cal = null; S.heel = {}; S.pick = null; $('shoecm').value = ''; $('speed').value = ''; $('s4status').textContent = ''; }
+  function finishLoad(msg) {
+    $('scrub').max = S.n - 1; $('scrub').value = 0; $('loaded').textContent = msg; showSections(); updateTapLabels(); resizeWrap(); recompute(); setupS4Src(); renderAll(); setFrame(0);
+  }
+  function loadVideo(url, fps, side, label, poseUrl, extra) {
+    resetFor(); S.label = label; S.clipSpeed = extra && extra.mph || null; S.poseUrl = poseUrl || null; const v = $('vid'); S.video = v; $('vidwrap').className = 'video'; S.fps = fps; S.side = side; if (extra && extra.speed) { $('speedunit').value = 'ms'; $('speed').value = extra.speed; } S.legM = extra && extra.legLength || null;
+    return new Promise((res, rej) => {
+      v.onloadedmetadata = async () => {
+        S.n = Math.floor(v.duration * fps); const cv = $('cv'); cv.width = v.videoWidth; cv.height = v.videoHeight;
+        if (extra && extra.shoeCm) $('shoecm').value = extra.shoeCm;
+        finishLoad(label + ', ' + fps + ' fps, ' + S.n + ' frames.'); res();
+      }; v.onerror = () => { $('loaded').textContent = 'Could not open this video.'; rej(); };
+      v.src = url; v.load();
+    });
+  }
+  function loadPoseObj(o) {
+    const n = o.n || Math.floor(o.data.length / 99); S.pose = { fps: o.fps, w: o.w, h: o.h, n, data: Float32Array.from(o.data) };
+    if (Math.abs(o.fps - S.fps) > 0.5) $('s4status').textContent = 'Pose file frame rate (' + o.fps + ') differs from the video (' + S.fps + ').';
+  }
+  $('src-clip').onclick = () => srcTab('clip'); $('src-own').onclick = () => srcTab('own');
+  function srcTab(t) { for (const k of ['clip', 'own']) { $('p-' + k).classList.toggle('hide', k !== t); $('src-' + k).className = k === t ? 'sel' : ''; } }
+  $('clipload').onclick = async () => { const c = S.clips[$('clipsel').value]; if (!c) return; await loadVideo(c.video, c.fps || 60, c.side || 'R', c.name, c.pose, c); };
+  $('ownload').onclick = async () => { const f = $('file').files[0]; if (!f) return; await loadVideo(URL.createObjectURL(f), +$('ownfps').value || 30, $('ownside').value, f.name); };
+  /* Read the frame timing straight from the MP4/MOV header (no playback needed). read(start, len) -> Promise<Uint8Array> */
+  async function parseMp4Fps(read, size) {
+    const u32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0, tag = (b, o) => String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]);
+    async function boxes(start, end) {
+      const out = []; let p = start;
+      while (p + 8 <= end) { const h = await read(p, 16); let sz = u32(h, 0), hd = 8; const ty = tag(h, 4); if (sz === 1) { sz = u32(h, 8) * 4294967296 + u32(h, 12); hd = 16; } else if (sz === 0) sz = end - p; if (sz < hd) break; out.push({ ty, s: p + hd, e: Math.min(end, p + sz) }); p += sz; }
+      return out;
+    }
+    const moov = (await boxes(0, size)).find(b => b.ty === 'moov'); if (!moov) return null;
+    for (const trak of (await boxes(moov.s, moov.e)).filter(b => b.ty === 'trak')) {
+      const mdia = (await boxes(trak.s, trak.e)).find(b => b.ty === 'mdia'); if (!mdia) continue;
+      const mb = await boxes(mdia.s, mdia.e), hdlr = mb.find(b => b.ty === 'hdlr'), mdhd = mb.find(b => b.ty === 'mdhd'), minf = mb.find(b => b.ty === 'minf');
+      if (!hdlr || !mdhd || !minf) continue; const hb = await read(hdlr.s, 12); if (tag(hb, 8) !== 'vide') continue;
+      const md = await read(mdhd.s, 36), v1 = md[0] === 1, scale = u32(md, v1 ? 20 : 12), dur = v1 ? u32(md, 24) * 4294967296 + u32(md, 28) : u32(md, 16);
+      const stbl = (await boxes(minf.s, minf.e)).find(b => b.ty === 'stbl'); if (!stbl) continue;
+      const stts = (await boxes(stbl.s, stbl.e)).find(b => b.ty === 'stts'); if (!stts) continue;
+      const hd = await read(stts.s, 8), n = u32(hd, 4), body = await read(stts.s + 8, n * 8), ent = []; let tot = 0;
+      for (let k = 0; k < n; k++) { const c = u32(body, 8 * k), d = u32(body, 8 * k + 4); ent.push([c, d]); tot += c; }
+      if (!tot || !scale) continue;
+      const common = ent.filter(e => e[0] >= 0.05 * tot).sort((x, y) => x[1] - y[1])[0] || ent[0];
+      return { nominal: scale / common[1], average: tot / (dur / scale), frames: tot };
+    }
+    return null;
+  }
+  async function detectFps(f) {
+    try { const r = await parseMp4Fps(async (s, l) => new Uint8Array(await f.slice(s, s + l).arrayBuffer()), f.size); if (r) return r; } catch (e) { }
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(f);
+    const rate = await new Promise(res => { if (!v.requestVideoFrameCallback) return res(null); const t = []; const cb = (n, m) => { t.push(m.mediaTime); if (t.length < 60) v.requestVideoFrameCallback(cb); else { v.pause(); const d = []; for (let k = 1; k < t.length; k++) if (t[k] > t[k - 1]) d.push(t[k] - t[k - 1]); d.sort((x, y) => x - y); res(d.length ? 1 / d[Math.floor(d.length * 0.1)] : null); } }; v.requestVideoFrameCallback(cb); v.playbackRate = 0.5; v.play().catch(() => res(null)); setTimeout(() => res(null), 5000); });
+    return rate ? { nominal: rate, average: rate } : null;
+  }
+  if (typeof document !== 'undefined') window.__gait.parseMp4Fps = parseMp4Fps;
+  async function runDetect() {
+    const f = $('file').files[0]; if (!f) { $('detfps').textContent = 'Pick a file first'; return; } $('detfps').textContent = 'Detecting…';
+    const r = await detectFps(f);
+    if (r) { const nom = Math.round(r.nominal * 100) / 100; $('ownfps').value = nom % 1 ? nom : Math.round(nom); $('detfps').textContent = 'Detected ' + $('ownfps').value + ' fps'; $('fpsnote').textContent = r.average < r.nominal * 0.95 ? 'This file averages ' + r.average.toFixed(0) + ' frames per second because some frames were dropped while filming. Times are still correct, but a few frames will repeat.' : ''; }
+    else { $('detfps').textContent = 'Could not detect, enter it'; $('fpsnote').textContent = ''; }
+  }
+  $('detfps').onclick = runDetect; $('file').addEventListener('change', runDetect);
+  fetch('clips/clips.json').then(r => r.json()).then(j => { S.clips = j.clips || []; $('clipsel').innerHTML = S.clips.map((c, i) => '<option value="' + i + '">' + c.name + '</option>').join(''); if (!S.clips.length) throw 0; }).catch(() => { $('clipmsg').textContent = 'No course clips found yet.'; $('clipsel').classList.add('hide'); $('clipload').classList.add('hide'); });
+  fetch('clips/reference.json').then(r => r.json()).then(j => { S.ref = j; renderS5(); }).catch(() => { });
+
+  /* ---------- section 4 sources: pose file, live model ---------- */
+  function setupS4Src() {
+    const el = $('s4src'); let h = '';
+    {
+      h = '<button id="runmodel" class="primary">Run pose model on this video</button><button id="cancelrun" class="hide">Cancel</button>' + (S.poseUrl ? '<button id="loadpre">This is taking too long. Load the markerless model results for me.</button>' : '') + '<label class="small">…or load a pose file <input id="posefile" type="file" accept=".json"></label>';
+    }
+    h += '<p class="small">The model runs in your browser on your own device, so a long or high frame-rate video can take several minutes. Keep this tab open and the screen awake while it runs.</p>'; el.innerHTML = h; $('s4status').textContent = S.pose ? 'Pose data loaded.' : ($('s4status').textContent || '');
+    const rb = $('runmodel'); if (rb) rb.onclick = runModel; const pf = $('posefile'); if (pf) pf.onchange = async e => { try { loadPoseObj(JSON.parse(await e.target.files[0].text())); recompute(); renderAll(); $('s4status').textContent = 'Pose file loaded.'; } catch (err) { $('s4status').textContent = 'Could not read that file.'; } };
+    const cb = $('cancelrun'); if (cb) cb.onclick = () => { S.cancel = true; };
+    const lp = $('loadpre'); if (lp) lp.onclick = async () => {
+      S.cancel = true; S.preloaded = true; lp.disabled = true; $('s4status').textContent = 'Loading the markerless model results…';
+      try { loadPoseObj(await (await fetch(S.poseUrl)).json()); recompute(); renderAll(); $('s4status').textContent = 'Done: markerless model results for this course video loaded (' + S.pose.n + ' frames).'; }
+      catch (err) { S.preloaded = false; $('s4status').textContent = 'Could not load the results. Check your connection and try again.'; }
+      lp.disabled = false; setFrame(S.cur);
+    };
+  }
+  async function seekTo(v, t) { return new Promise(res => { const h = () => { v.removeEventListener('seeked', h); res(); }; v.addEventListener('seeked', h); v.currentTime = t; setTimeout(res, 800); }); }
+  async function makeLandmarker() {
+    const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', mod = await import(base + '/vision_bundle.mjs'), fs = await mod.FilesetResolver.forVisionTasks(base + '/wasm');
+    const opt = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task', delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
+    try { return await mod.PoseLandmarker.createFromOptions(fs, opt('GPU')); } catch (e) { return await mod.PoseLandmarker.createFromOptions(fs, opt('CPU')); }
+  }
+  async function runModel() {
+    const v = S.video; if (!v) return; stopPlay(); S.cancel = false; S.preloaded = false; $('runmodel').disabled = true; $('cancelrun').classList.remove('hide'); const pr = $('prog'); pr.classList.remove('hide'); pr.value = 0;
+    try {
+      $('s4status').textContent = 'Loading the pose model…'; const lm = await makeLandmarker();
+      const N = S.n, data = new Float32Array(N * 33 * 3); $('s4status').textContent = 'Analysing frames…'; let done = 0;
+      for (let i = 0; i < N && !S.cancel; i++) {
+        await seekTo(v, (i + 0.5) / S.fps); const r = lm.detectForVideo(v, Math.round(i * 1000 / S.fps) + 1);
+        if (r.landmarks && r.landmarks[0]) r.landmarks[0].forEach((p, k) => { const o = (i * 33 + k) * 3; data[o] = p.x; data[o + 1] = p.y; data[o + 2] = p.visibility === undefined ? 1 : p.visibility; });
+        done = i + 1; pr.value = done / N;
+      }
+      lm.close(); if (S.cancel) { if (!S.preloaded) $('s4status').textContent = 'Cancelled.'; } else { S.pose = { fps: S.fps, w: v.videoWidth, h: v.videoHeight, n: done, data }; $('s4status').textContent = 'Done: ' + done + ' frames.'; recompute(); renderAll(); }
+    } catch (e) { $('s4status').textContent = 'Model error: ' + (e && e.message || e); }
+    $('runmodel').disabled = false; $('cancelrun').classList.add('hide'); pr.classList.add('hide'); setFrame(S.cur);
+  }
+  $('fc').oninput = e => { S.fc = +e.target.value; recompute(); renderS4(); renderS5(); drawOverlay(); };
+  $('prom').oninput = e => { S.prom = +e.target.value / 100; recompute(); renderS4(); renderS5(); drawOverlay(); };
+  $('showlm').onchange = drawOverlay;
+
+  /* ---------- export ---------- */
+  function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
+  $('dlcsv').onclick = () => {
+    const rows = [['source', 'foot', 'event', 'frame', 'time_s']]; const add = (src, s, k, a) => a.forEach(f => rows.push([src, s, k, Number(f).toFixed(2), (f / S.fps).toFixed(4)]));
+    for (const s of ['L', 'R']) for (const k of ['ic', 'to']) { add('tap', s, k, S.taps[s][k]); if (S.ev) add('model', s, k, S.ev[s][k]); }
+    rows.push([]); const t = tapParams(); rows.push(['tap cadence', fmt(t.cadence, 1)]); rows.push(['speed_ms', S.speed || '']);
+    download(fname('results.csv'), rows.map(r => r.join(',')).join('\n'), 'text/csv');
+  };
+  function fname(suffix) { return (String(S.label || 'gait').replace(/\.[a-z0-9]+$/i, '').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'gait') + '_' + suffix; }
+  $('dlpose').onclick = () => { if (!S.pose) return; download(fname('pose.json'), JSON.stringify({ fps: S.pose.fps, w: S.pose.w, h: S.pose.h, n: S.pose.n, data: Array.from(S.pose.data, v => Math.round(v * 1e4) / 1e4) }), 'application/json'); };
+
+  setupQuestions(); updateTapLabels();
+})();
+
+</script>
+</body>
+</html>
