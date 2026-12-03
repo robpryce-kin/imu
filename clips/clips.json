@@ -1,7 +1,7 @@
 {
  "clips": [
   {
-   "name": "Treadmill walk, 3 mph",
+   "name": "Treadmill walk, 3 mph (full quality)",
    "video": "clips/walk_3mph.mp4",
    "pose": "clips/walk_3mph.pose.json",
    "fps": 120,
@@ -12,7 +12,7 @@
    "mph": 3
   },
   {
-   "name": "Treadmill walk, 4 mph",
+   "name": "Treadmill walk, 4 mph (full quality)",
    "video": "clips/walk_4mph.mp4",
    "pose": "clips/walk_4mph.pose.json",
    "fps": 120,
@@ -23,8 +23,41 @@
    "mph": 4
   },
   {
-   "name": "Treadmill walk, 5 mph",
+   "name": "Treadmill walk, 5 mph (full quality)",
    "video": "clips/walk_5mph.mp4",
+   "pose": "clips/walk_5mph.pose.json",
+   "fps": 120,
+   "side": "R",
+   "speed": 2.235,
+   "legLength": 0.853,
+   "shoeCm": 33.1,
+   "mph": 5
+  },
+  {
+   "name": "Treadmill walk, 3 mph (mobile, small file)",
+   "video": "clips/walk_3mph_mobile.mp4",
+   "pose": "clips/walk_3mph.pose.json",
+   "fps": 120,
+   "side": "R",
+   "speed": 1.341,
+   "legLength": 0.853,
+   "shoeCm": 33.1,
+   "mph": 3
+  },
+  {
+   "name": "Treadmill walk, 4 mph (mobile, small file)",
+   "video": "clips/walk_4mph_mobile.mp4",
+   "pose": "clips/walk_4mph.pose.json",
+   "fps": 120,
+   "side": "R",
+   "speed": 1.788,
+   "legLength": 0.853,
+   "shoeCm": 33.1,
+   "mph": 4
+  },
+  {
+   "name": "Treadmill walk, 5 mph (mobile, small file)",
+   "video": "clips/walk_5mph_mobile.mp4",
    "pose": "clips/walk_5mph.pose.json",
    "fps": 120,
    "side": "R",

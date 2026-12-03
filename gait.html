@@ -341,6 +341,7 @@ mark.test{background:transparent;color:inherit;padding:0}body.showtest mark.test
   <p class="small">The results file is named after your video. The pose file lets you reload the same analysis later, without running the model again.</p>
   <div style="margin-top:40px"><button id="showtest" style="font-size:.72rem;padding:2px 8px;min-height:0;border:1px solid #dde1e7;background:transparent;color:#9aa3b0;font-weight:400">Show testable material and fill in all data</button></div>
   <p class="small" id="showtestnote"></p>
+  <p style="font-size:.62rem;color:#b5bcc7;margin-top:18px">Build 2026-12-03c</p>
 </section>
 </main>
 </div>
@@ -617,16 +618,24 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
     i = Math.max(0, Math.min(S.n - 1, Math.round(i))); S.cur = i;
     if (!fromScrub) $('scrub').value = i;
     $('frameinfo').textContent = 'frame ' + (i + 1) + '/' + S.n + ' · ' + (i / S.fps).toFixed(3) + ' s';
-    if (S.video) S.video.currentTime = (i + 0.5) / S.fps;
+    if (S.video) seekVideo((i + 0.5) / S.fps);
     drawOverlay(); drawPlots(); drawKin();
   }
+  /* One seek at a time: Safari on iPhone cancels a seek when a new one arrives before it finishes, so during playback the picture never updates. The latest wanted time is kept and issued when the current seek ends. */
+  function seekVideo(t) {
+    const v = S.video; if (!v) return;
+    if (S.seeking) { S.pendT = t; return; }
+    if (Math.abs(v.currentTime - t) < 1e-4) return;
+    S.seeking = true; clearTimeout(S.seekTO); S.seekTO = setTimeout(() => endSeek(), 500); v.currentTime = t;
+  }
+  function endSeek() { S.seeking = false; clearTimeout(S.seekTO); if (S.pendT !== null && S.pendT !== undefined) { const t = S.pendT; S.pendT = null; seekVideo(t); } }
   let playing = false, lastT = 0, acc = 0;
   function stopPlay() { playing = false; $('play').textContent = 'Play'; }
   /* iOS Safari only draws seeked frames of a paused video once it has been played by a tap, and it can drop the video when the browser is in the background. */
   function primeVideo() { const v = S.video; if (!v || S.primed) return; S.primed = true; try { const p = v.play(); if (p && p.then) p.then(() => v.pause()).catch(() => { S.primed = false; }); else v.pause(); } catch (e) { S.primed = false; } }
   function wakeVideo() {
     const v = S.video; if (!v || !S.n) return; stopPlay(); const t = (S.cur + 0.5) / S.fps;
-    if (v.error || v.readyState < 2) { S.primed = false; v.addEventListener('loadeddata', () => { v.currentTime = t; }, { once: true }); v.load(); } else v.currentTime = t;
+    if (v.error || v.readyState < 2) { S.primed = false; v.addEventListener('loadeddata', () => { S.seeking = false; seekVideo(t); }, { once: true }); v.load(); } else { S.seeking = false; seekVideo(t); }
   }
   if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); else wakeVideo(); }); window.addEventListener('pageshow', e => { if (e.persisted) wakeVideo(); }); }
   function togglePlay() { if (playing) return stopPlay(); primeVideo(); playing = true; $('play').textContent = 'Pause'; lastT = performance.now(); acc = 0; requestAnimationFrame(tick); }
@@ -666,7 +675,7 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
     if (S.ev && $('showlm').checked) for (const s of ['L', 'R']) for (const k of ['ic', 'to']) if (S.ev[s][k].some(f => Math.round(f) === S.cur)) flag('model: ' + sideName(s) + ' ' + (k === 'ic' ? 'contact' : 'toe-off'), col[s]);
   }
   function sideName(s) { return (s === 'L' ? 'left' : 'right'); }
-  if (typeof document !== 'undefined') $('vid').addEventListener('seeked', drawOverlay);
+  if (typeof document !== 'undefined') $('vid').addEventListener('seeked', () => { endSeek(); drawOverlay(); });
 
   /* ---------- taps ---------- */
   function updateTapLabels() {
@@ -1125,7 +1134,7 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
     else { $('detfps').textContent = 'Could not detect, enter it'; $('fpsnote').textContent = ''; }
   }
   $('detfps').onclick = runDetect; $('file').addEventListener('change', runDetect);
-  fetch('clips/clips.json').then(r => r.json()).then(j => { S.clips = j.clips || []; $('clipsel').innerHTML = S.clips.map((c, i) => '<option value="' + i + '">' + c.name + '</option>').join(''); if (!S.clips.length) throw 0; }).catch(() => { $('clipmsg').textContent = 'No course clips found yet.'; $('clipsel').classList.add('hide'); $('clipload').classList.add('hide'); });
+  fetch('clips/clips.json').then(r => r.json()).then(j => { S.clips = j.clips || []; $('clipsel').innerHTML = S.clips.map((c, i) => '<option value="' + i + '">' + c.name + '</option>').join(''); try { const sd = navigator.connection && navigator.connection.saveData; if (sd || Math.min(screen.width, screen.height) < 700) { const k = S.clips.findIndex(c => /mobile/.test(c.name)); if (k >= 0) $('clipsel').value = k; } } catch (e) {} if (!S.clips.length) throw 0; }).catch(() => { $('clipmsg').textContent = 'No course clips found yet.'; $('clipsel').classList.add('hide'); $('clipload').classList.add('hide'); });
   fetch('clips/reference.json').then(r => r.json()).then(j => { S.ref = j; renderS5(); }).catch(() => { });
 
   /* ---------- section 4 sources: pose file, live model ---------- */
