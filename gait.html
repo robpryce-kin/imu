@@ -77,6 +77,7 @@ section p+p{margin-top:10px}
 .hide{display:none!important}
 .sl{display:grid;grid-template-columns:130px 1fr 60px;gap:8px;align-items:center;margin:6px 0}
 .sl input[type=range]{width:100%}
+mark.test{background:transparent;color:inherit;padding:0}body.showtest mark.test{background:#fff1a8;box-shadow:0 0 0 2px #fff1a8;border-radius:2px}
 </style>
 </head>
 <body>
@@ -111,7 +112,7 @@ section p+p{margin-top:10px}
 
 <section id="s1" class="hide">
   <h2>1 · Temporal gait parameters</h2>
-  <p><b>Temporal gait parameters</b> describe the timing of gait events. They include stride time, step time and cadence. Occasionally, we'll also calculate other parameters, such as swing time and single and double support time, depending on which measurements are made.</p>
+  <p><mark class="test"><b>Temporal gait parameters</b> describe the timing of gait events. They include stride time, step time and cadence.</mark> Occasionally, we'll also calculate other parameters, such as swing time and single and double support time, depending on which measurements are made.</p>
   <p><b>Instructions:</b> Set the playback speed to <b>0.1×</b> and press Play. Each time a foot first touches the belt, press that foot's <b>contact</b> button. Label <b>5 contacts for each foot</b>. If you miss one, use the −1 and +1 buttons to find the exact frame and tap again. Tap a time below to jump to it, or tap its × to delete it.</p>
   <p>Your initial contacts will be labelled using the format x_leg_n_time, where x = gait event (IC for initial contact, TO for toe-off), leg refers to left (L) or right (R), n is the count of the event, and time is the time in seconds.</p>
   <div id="s1chips"></div>
@@ -119,14 +120,14 @@ section p+p{margin-top:10px}
   <div id="s1exp" class="hide">
     <details id="s1expl">
       <summary><b>Explanation</b></summary>
-      <p>Each contact we labelled is referred to as <b>initial contact (IC)</b>: the first instant a foot touches the ground (here, the belt). In normal walking it is the heel, but it is defined as whichever part of the foot lands first.</p>
-      <p>We can use initial contact to define a <b>gait cycle</b>, which is the period of time between consecutive initial contacts of the same foot (or technically, any other two gait events, but here we have measured only initial contact).</p>
+      <p>Each contact we labelled is referred to as <mark class="test"><b>initial contact (IC)</b></mark>: the first instant a foot touches the ground (here, the belt). In normal walking it is the heel, but it is defined as whichever part of the foot lands first.</p>
+      <p>We can use initial contact to define a <mark class="test"><b>gait cycle</b></mark>, which is the period of time between consecutive initial contacts of the same foot (or technically, any other two gait events, but here we have measured only initial contact).</p>
       <p>Within a full gait cycle, we can delineate a:</p>
       <ul>
-        <li><b>Stride:</b> one full gait cycle (i.e., IC to IC).</li>
-        <li><b>Step:</b> the period between consecutive initial contacts of opposite feet. There are two steps in each stride, so step time is about half of stride time.</li>
-        <li><b>Stance:</b> the part of the gait cycle when the foot is on the ground, from initial contact to toe-off (the moment the foot leaves the ground). We'll label toe-off shortly.</li>
-        <li><b>Swing:</b> the part of the gait cycle when the foot is in the air, from toe-off to the successive initial contact of the same foot.</li>
+        <li><mark class="test"><b>Stride:</b></mark> one full gait cycle (i.e., IC to IC).</li>
+        <li><mark class="test"><b>Step:</b></mark> the period between consecutive initial contacts of opposite feet. There are two steps in each stride, so step time is about half of stride time.</li>
+        <li><mark class="test"><b>Stance:</b></mark> the part of the gait cycle when the foot is on the ground, from initial contact to toe-off (the moment the foot leaves the ground). We'll label toe-off shortly.</li>
+        <li><mark class="test"><b>Swing:</b></mark> the part of the gait cycle when the foot is in the air, from toe-off to the successive initial contact of the same foot.</li>
         <li><b>Cadence:</b> the number of steps in a minute (steps per min). We'll do the calculations next.</li>
         <li><b>Step length:</b> the distance between the points of consecutive initial contacts of opposite feet, measured along the direction of walking.</li>
         <li><b>Gait speed:</b> how fast the person is walking, the distance covered per unit of time (m/s). On a treadmill, this is the belt speed.</li>
@@ -143,8 +144,8 @@ section p+p{margin-top:10px}
       <ul class="calc">
         <li><b>Stride time:</b> the time between consecutive initial contacts of the same foot.<br>Right stride time = IC_R_2 − IC_R_1</li>
         <li><b>Step time:</b> the time between consecutive initial contacts of opposite feet.<br>Step time = IC_R_1 − IC_L_1 (if your first initial contact was left)</li>
-        <li><b>Stance time:</b> the time from initial contact to toe-off of the same foot.<br>Left stance time = TO_L_1 − IC_L_1</li>
-        <li><b>Swing time:</b> the time from toe-off to the successive initial contact of the same foot.<br>Left swing time = IC_L_2 − TO_L_1</li>
+        <li><mark class="test"><b>Stance time:</b> the time from initial contact to toe-off of the same foot.<br>Left stance time = TO_L_1 − IC_L_1</mark></li>
+        <li><mark class="test"><b>Swing time:</b> the time from toe-off to the successive initial contact of the same foot.<br>Left swing time = IC_L_2 − TO_L_1</mark></li>
         <li><b>Cadence:</b> the number of steps in a minute.<br>Cadence (steps per min) = 60 ÷ step time</li>
         <li><b>Step length:</b> the distance between the points of consecutive initial contacts of opposite feet, measured along the direction of walking.<br>Average step length = gait speed × step time (calculated in section 2)</li>
         <li><b>Gait speed:</b> the distance walked per unit of time (m/s). On a treadmill, this is the belt speed.<br>Gait speed = treadmill belt speed (entered in section 2)</li>
@@ -156,7 +157,7 @@ section p+p{margin-top:10px}
       <div id="s1grid"></div>
       <p>Using the table, calculate the stance time and swing time for step 2 of the right leg.</p>
       <div class="row"><label>Stance time (s) <input id="pr-st" type="number" step="any" inputmode="decimal"></label></div>
-      <div class="row"><label>Swing time (s) <input id="pr-sw" type="number" step="any" inputmode="decimal"></label><button id="pr-check">Check</button></div>
+      <div class="row"><label>Swing time (s) <input id="pr-sw" type="number" step="any" inputmode="decimal"></label><button id="pr-check">Check</button><button id="pr-show">Show Table</button></div>
       <p id="pr-fb" class="fb"></p>
       <p class="small">Enter the correct swing and stance times to show the summary table for gait temporal parameters.</p>
       </details>
@@ -182,11 +183,11 @@ section p+p{margin-top:10px}
   <div class="row"><input id="speed" type="number" step="0.1" min="0" placeholder="speed"><select id="speedunit"><option value="kmh">km/h</option><option value="ms">m/s</option><option value="mph">mph</option></select></div>
   <details id="s2expl">
     <summary><b>Explanation</b></summary>
-    <p>In video-based gait analysis we can estimate stride length two ways: using treadmill speed or measured directly from a calibrated video.</p>
-    <p>To estimate step or stride length from the treadmill speed, we can use the formula speed = distance ÷ time (where speed = treadmill speed; time = stride or step duration; distance = stride or step length). So, we can rearrange this to solve for distance as distance = speed × time:</p>
+    <p><mark class="test">In video-based gait analysis we can estimate stride length two ways: using treadmill speed or measured directly from a calibrated video.</mark></p>
+    <p>To estimate step or stride length from the treadmill speed, we can use the formula speed = distance ÷ time (where speed = treadmill speed; time = stride or step duration; distance = stride or step length). So, we can rearrange this to solve for distance as <mark class="test">distance = speed × time</mark>:</p>
     <ul class="calc">
       <li><b>Stride length</b> = treadmill speed × stride time</li>
-      <li><b>Step length</b> = treadmill speed × step time</li>
+      <li><mark class="test"><b>Step length</b> = treadmill speed × step time</mark></li>
     </ul>
     <p>It's important to note that these are average values and may not account for the person moving forward or backward on the treadmill.</p>
     <p>To estimate step length directly, we calibrate the video just like in our previous labs and measure the distance directly. Stride length can then be estimated by adding two consecutive steps (left step + right step). If you'd like, you can try this out in the optional exercise below.</p>
@@ -216,7 +217,7 @@ section p+p{margin-top:10px}
   <div id="s3res"></div>
   <details id="s3expl">
     <summary><b>Explanation</b></summary>
-    <p>In comfortable walking, stance is about 60% of the gait cycle and swing is about 40%. Both feet are on the ground twice in each cycle, for about 10% of the cycle each time (total double support time is about 20% of the gait cycle).</p>
+    <p><mark class="test">In comfortable walking, stance is about 60% of the gait cycle and swing is about 40%. Both feet are on the ground twice in each cycle, for about 10% of the cycle each time (total double support time is about 20% of the gait cycle).</mark></p>
     <p><b>Normalizing gait events.</b> To express stance and swing as a percent of the gait cycle, we divide each by stride time:</p>
     <ul class="calc">
       <li><b>Stance (%)</b> = stance time ÷ stride time × 100</li>
@@ -224,16 +225,16 @@ section p+p{margin-top:10px}
       <li><b>Double support (%)</b> = (initial + terminal double support time) ÷ stride time × 100</li>
     </ul>
     <p id="s3ex"></p>
-    <p>There are other sub-phases of gait, which are described below. This uses the framework referred to as the Rancho Los Amigos (Perry and Burnfield, 2010), which divides the gait cycle into 8 sub-phases (approximate timing in brackets):</p>
+    <p><mark class="test">There are other sub-phases of gait, which are described below.</mark> This uses the framework referred to as the Rancho Los Amigos (Perry and Burnfield, 2010), which divides the gait cycle into 8 sub-phases (approximate timing in brackets):</p>
     <ul class="calc">
-      <li><b>Initial contact (0–2%).</b> The instant the foot touches the belt, and weight acceptance begins.</li>
-      <li><b>Loading response (2–12%).</b> The foot lowers to flat and the body weight is accepted onto the leg. It ends when the opposite foot leaves the ground. This is the first period of double support.</li>
-      <li><b>Midstance (12–31%).</b> Only this foot is on the ground and the body moves over it. The heel begins to rise at the end.</li>
-      <li><b>Terminal stance (31–50%).</b> The heel is off the ground and the body moves forward over the front of the foot. It ends when the opposite foot makes contact.</li>
-      <li><b>Preswing (50–62%).</b> The opposite foot has taken the weight and this foot is unloaded, ending at toe-off. This is the second period of double support.</li>
-      <li><b>Initial swing (62–75%).</b> The foot leaves the ground and is brought forward until it is level with the other foot.</li>
-      <li><b>Midswing (75–87%).</b> The swinging leg passes the stance leg, until the shin is vertical.</li>
-      <li><b>Terminal swing (87–100%).</b> The leg reaches forward and the foot is positioned for the next initial contact.</li>
+      <li><mark class="test"><b>Initial contact (0–2%).</b></mark> The instant the foot touches the belt, and weight acceptance begins.</li>
+      <li><mark class="test"><b>Loading response (2–12%).</b></mark> The foot lowers to flat and the body weight is accepted onto the leg. It ends when the opposite foot leaves the ground. This is the first period of double support.</li>
+      <li><mark class="test"><b>Midstance (12–31%).</b></mark> Only this foot is on the ground and the body moves over it. The heel begins to rise at the end.</li>
+      <li><mark class="test"><b>Terminal stance (31–50%).</b></mark> The heel is off the ground and the body moves forward over the front of the foot. It ends when the opposite foot makes contact.</li>
+      <li><mark class="test"><b>Preswing (50–62%).</b></mark> The opposite foot has taken the weight and this foot is unloaded, ending at toe-off. This is the second period of double support.</li>
+      <li><mark class="test"><b>Initial swing (62–75%).</b></mark> The foot leaves the ground and is brought forward until it is level with the other foot.</li>
+      <li><mark class="test"><b>Midswing (75–87%).</b></mark> The swinging leg passes the stance leg, until the shin is vertical.</li>
+      <li><mark class="test"><b>Terminal swing (87–100%).</b></mark> The leg reaches forward and the foot is positioned for the next initial contact.</li>
     </ul>
     <p>In the figure, <b>LR</b> is loading response, <b>PSw</b> is preswing, and <b>MSt + TSt</b> is midstance and terminal stance shown together. To measure the other phases, we would need to record additional events, such as heel-off.</p>
   </details>
@@ -258,11 +259,11 @@ section p+p{margin-top:10px}
     <p class="small">Tap a plot to jump to that time in the video.</p>
     <details id="s4expl">
       <summary><b>Explanation</b></summary>
-      <p>We applied a markerless motion capture model, MediaPipe BlazePose, developed by Google (Bazarevsky et al., 2020). The model estimates the two-dimensional position of 33 body landmarks in every video frame. From the shoulder, hip, knee, ankle, heel and toe landmarks we define a four-segment model of each side of the body (trunk, thigh, shank and foot). We derive the sagittal-plane angles of the hip, knee and ankle joints from these segments (see section 5).</p>
-      <p>Additionally, we can use the model to estimate initial contact and toe-off by tracking the horizontal position of the heel and toe relative to the hip. These are shown in the figure above as a solid line (heel position) and a dashed line (toe position). When a foot is ahead of the hips the curve is above zero, and when it is behind the hips the curve is below zero. We can define initial contact and toe-off as (Zeni et al., 2008):</p>
+      <p>We applied a markerless motion capture model, <mark class="test">MediaPipe BlazePose</mark>, developed by Google (Bazarevsky et al., 2020). The model estimates the two-dimensional position of 33 body landmarks in every video frame. From the shoulder, hip, knee, ankle, heel and toe landmarks we define a four-segment model of each side of the body (trunk, thigh, shank and foot). We derive the sagittal-plane angles of the hip, knee and ankle joints from these segments (see section 5).</p>
+      <p><mark class="test">Additionally, we can use the model to estimate initial contact and toe-off by tracking the horizontal position of the heel and toe relative to the hip.</mark> These are shown in the figure above as a solid line (heel position) and a dashed line (toe position). When a foot is ahead of the hips the curve is above zero, and when it is behind the hips the curve is below zero. We can define initial contact and toe-off as (Zeni et al., 2008):</p>
       <ul class="calc">
-        <li><b>Initial contact:</b> the heel is as far ahead of the hips as it gets just before the foot lands, so initial contact is the peak of the heel curve (upward triangles).</li>
-        <li><b>Toe-off:</b> the foot is carried backward by the belt during stance, and the toe is as far behind the hips as it gets just before it lifts, so toe-off is the lowest point of the toe curve (downward triangles).</li>
+        <li><b>Initial contact:</b> the heel is as far ahead of the hips as it gets just before the foot lands, so initial contact is the <mark class="test">peak</mark> of the heel curve (upward triangles).</li>
+        <li><b>Toe-off:</b> the foot is carried backward by the belt during stance, and the toe is as <mark class="test">far behind</mark> the hips as it gets just before it lifts, so toe-off is the lowest point of the toe curve (downward triangles).</li>
       </ul>
       <p>Once initial contact and toe-off are found, we calculate the gait parameters similar to above.</p>
       <p class="small">Bazarevsky V, Grishchenko I, Raveendran K, Zhu T, Zhang F, Grundmann M. BlazePose: on-device real-time body pose tracking. arXiv. 2020;2006.10204.<br>Zeni JA, Richards JG, Higginson JS. Two simple methods for determining gait events during treadmill and overground walking using kinematic data. <i>Gait Posture</i>. 2008;27(4):710-714.</p>
@@ -282,7 +283,7 @@ section p+p{margin-top:10px}
     <details id="s5expl1">
       <summary><b>Explanation</b></summary>
       <p>We can use the markerless model to estimate joint angles. In every frame, the angle between two body segments is calculated from the landmarks: the hip angle is the angle of the thigh relative to the trunk, the knee angle is the angle of the thigh relative to the shank, and the ankle angle is the angle of the foot relative to the shank.</p>
-      <p>A real benefit of markerless motion capture is that we can quickly measure many gait cycles. Each gait cycle has a slightly different duration, so to compare them we <b>time normalize</b> each one: its time is expressed as a percentage of the gait cycle duration, from 0% (initial contact) to 100% (the next initial contact of the same foot). For example, 50% is the instant halfway through that stride, whether the stride took 1.0 s or 1.3 s. The normalized strides can then be plotted on top of one another to show what each joint typically does during a stride, and how much it varies from stride to stride.</p>
+      <p>A real benefit of markerless motion capture is that we can quickly measure many gait cycles. Each gait cycle has a slightly different duration, so to compare them we <b>time normalize</b> each one: its time is expressed as a percentage of the gait cycle duration, from 0% (initial contact) to 100% (the next initial contact of the same foot). For example, 50% is the instant halfway through that stride, whether the stride took 1.0 s or 1.3 s. <mark class="test">The normalized strides can then be plotted on top of one another to show what each joint typically does during a stride, and how much it varies from stride to stride.</mark></p>
       <p>When the two legs overlap in the video, the model can briefly confuse them, which gives a false bump in the leg farther from the camera. In those frames the webpage ignores the far leg's knee, ankle, heel and toe positions and fills them in from the frames either side. Use the buttons to choose a joint and compare the left and right legs. Press Play on the video and watch the dot move along the curves.</p>
     </details>
     <div class="row"><span class="small">Joint</span><span class="seg" id="kjoint"><button data-j="hip">Hip</button><button data-j="knee">Knee</button><button data-j="ankle">Ankle</button></span><span class="small">Time axis</span><span class="seg" id="kmode"><button data-m="norm">Gait cycle (%)</button><button data-m="time">Time (s)</button></span></div>
@@ -293,9 +294,9 @@ section p+p{margin-top:10px}
       <summary><b>Explanation of typical joint patterns</b></summary>
       <p>These are the typical patterns of joint angles in healthy walking (approximate values, Perry and Burnfield, 2010). Angles from video will differ somewhat in size, especially at the ankle, because they depend on where the landmarks are placed.</p>
       <ul class="calc">
-        <li><b>Hip.</b> The hip is flexed at initial contact (about 20–30°). It then extends through stance, reaching its most extended position (about 10–15° of extension) near the end of stance, around the time the opposite foot lands. It flexes again through swing to bring the leg forward for the next contact. The curve is a single smooth wave.</li>
-        <li><b>Knee.</b> The knee is nearly straight at initial contact and flexes a little (about 15–20°) during loading response to absorb the impact. It extends again through midstance as the body moves over the foot. It then flexes through terminal stance and preswing and reaches its peak (about 60°) in swing, which clears the foot, and extends again before the next contact. This is why the knee has two peaks.</li>
-        <li><b>Ankle.</b> The ankle is close to neutral at initial contact and plantarflexes as the foot is lowered to the ground. In midstance the shank rotates forward over the foot, so the ankle dorsiflexes (about 10°). At the end of stance the ankle plantarflexes quickly (about 15–20°) as the foot pushes off. In swing it returns toward neutral so the toes clear the ground.</li>
+        <li><mark class="test"><b>Hip.</b></mark> The hip is flexed at initial contact (about 20–30°). It then extends through stance, reaching its most extended position (about 10–15° of extension) near the end of stance, around the time the opposite foot lands. It flexes again through swing to bring the leg forward for the next contact. The curve is a single smooth wave.</li>
+        <li><mark class="test"><b>Knee.</b></mark> The knee is nearly straight at initial contact and flexes a little (about 15–20°) during loading response to absorb the impact. It extends again through midstance as the body moves over the foot. It then flexes through terminal stance and preswing and reaches its peak (about 60°) in swing, which clears the foot, and extends again before the next contact. This is why the knee has two peaks.</li>
+        <li><b>Ankle.</b> The ankle is close to neutral at initial contact and plantarflexes as the foot is lowered to the ground. <mark class="test">In midstance the shank rotates forward over the foot, so the ankle dorsiflexes (about 10°).</mark> At the end of stance the ankle plantarflexes quickly (about 15–20°) as the foot pushes off. In swing it returns toward neutral so the toes clear the ground.</li>
       </ul>
       <p>When you compare the left and right legs, look for differences in the size of the peaks, in how much each joint moves (its range), and in when the peaks happen.</p>
     </details>
@@ -338,6 +339,8 @@ section p+p{margin-top:10px}
   <h2>Save</h2>
   <div class="row"><button id="dlcsv">Download results (CSV)</button><button id="dlpose">Download pose file</button></div>
   <p class="small">The results file is named after your video. The pose file lets you reload the same analysis later, without running the model again.</p>
+  <div style="margin-top:40px"><button id="showtest" style="font-size:.72rem;padding:2px 8px;min-height:0;border:1px solid #dde1e7;background:transparent;color:#9aa3b0;font-weight:400">Show testable material and fill in all data</button></div>
+  <p class="small" id="showtestnote"></p>
 </section>
 </main>
 </div>
@@ -582,6 +585,7 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
   function mcq(id, q, opts, ans, expl) {
     const el = $(id); el.className = 'q';
     el.innerHTML = '<p><b>' + q + '</b></p>' + opts.map((o, i) => '<button class="opt" data-i="' + i + '">' + o + '</button>').join('') + '<p class="fb"></p>';
+    el._ans = ans;
     el.querySelectorAll('.opt').forEach(b => b.onclick = () => { const ok = +b.dataset.i === ans; b.classList.add(ok ? 'good' : 'bad'); el.querySelector('.fb').textContent = ok ? 'Correct. ' + expl : 'Not quite. Look again at your numbers and try another.'; });
   }
   function setupQuestions() {
@@ -618,15 +622,22 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
   }
   let playing = false, lastT = 0, acc = 0;
   function stopPlay() { playing = false; $('play').textContent = 'Play'; }
-  function togglePlay() { if (playing) return stopPlay(); playing = true; $('play').textContent = 'Pause'; lastT = performance.now(); acc = 0; requestAnimationFrame(tick); }
+  /* iOS Safari only draws seeked frames of a paused video once it has been played by a tap, and it can drop the video when the browser is in the background. */
+  function primeVideo() { const v = S.video; if (!v || S.primed) return; S.primed = true; try { const p = v.play(); if (p && p.then) p.then(() => v.pause()).catch(() => { S.primed = false; }); else v.pause(); } catch (e) { S.primed = false; } }
+  function wakeVideo() {
+    const v = S.video; if (!v || !S.n) return; stopPlay(); const t = (S.cur + 0.5) / S.fps;
+    if (v.error || v.readyState < 2) { S.primed = false; v.addEventListener('loadeddata', () => { v.currentTime = t; }, { once: true }); v.load(); } else v.currentTime = t;
+  }
+  if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); else wakeVideo(); }); window.addEventListener('pageshow', e => { if (e.persisted) wakeVideo(); }); }
+  function togglePlay() { if (playing) return stopPlay(); primeVideo(); playing = true; $('play').textContent = 'Pause'; lastT = performance.now(); acc = 0; requestAnimationFrame(tick); }
   function tick(t) {
     if (!playing) return; const rate = parseFloat($('rate').value); acc += (t - lastT) / 1000 * S.fps * rate; lastT = t;
     const st = Math.floor(acc); if (st >= 1) { acc -= st; setFrame(S.cur + st >= S.n ? 0 : S.cur + st); }
     requestAnimationFrame(tick);
   }
   $('scrub').oninput = e => { stopPlay(); setFrame(+e.target.value, true); };
-  $('b-10').onclick = () => { stopPlay(); setFrame(S.cur - 10); }; $('b-1').onclick = () => { stopPlay(); setFrame(S.cur - 1); };
-  $('b+1').onclick = () => { stopPlay(); setFrame(S.cur + 1); }; $('b+10').onclick = () => { stopPlay(); setFrame(S.cur + 10); };
+  $('b-10').onclick = () => { primeVideo(); stopPlay(); setFrame(S.cur - 10); }; $('b-1').onclick = () => { stopPlay(); setFrame(S.cur - 1); };
+  $('b+1').onclick = () => { primeVideo(); stopPlay(); setFrame(S.cur + 1); }; $('b+10').onclick = () => { stopPlay(); setFrame(S.cur + 10); };
   $('play').onclick = togglePlay;
 
   /* ---------- drawing the walker / overlay ---------- */
@@ -662,7 +673,7 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
     for (const s of ['L', 'R']) for (const k of ['ic', 'to']) $('tap' + s + k).textContent = (s === 'L' ? 'Left ' : 'Right ') + (k === 'ic' ? 'contact' : 'toe-off') + (S.side === s ? '' : ' (far)');
   }
   function tap(side, kind) {
-    if (!S.n) return; const a = S.taps[side][kind]; if (!a.includes(S.cur)) { a.push(S.cur); a.sort((x, y) => x - y); }
+    if (!S.n) return; primeVideo(); const a = S.taps[side][kind]; if (!a.includes(S.cur)) { a.push(S.cur); a.sort((x, y) => x - y); }
     if (navigator.vibrate) navigator.vibrate(12); renderAll(); drawOverlay();
   }
   for (const s of ['L', 'R']) for (const k of ['ic', 'to']) $('tap' + s + k).onclick = () => tap(s, k);
@@ -727,6 +738,42 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
       else { good = true; msg = 'Correct. Stance time ' + fmt(es, 3) + ' s and swing time ' + fmt(ew, 3) + ' s. Together they make up the stride time of ' + fmt(es + ew, 3) + ' s.'; }
     }
     $('pr-fb').textContent = msg; if (good) { S.practiced = true; renderS1(); }
+  };
+  if (typeof document !== 'undefined') $('pr-show').onclick = () => {
+    if (!stepEvents('R').length) { $('pr-fb').textContent = 'Label your contacts and toe-offs first.'; return; }
+    S.practiced = true; $('pr-fb').textContent = 'The table is shown under Gait Parameter Summary below.'; renderAll(); const gd = $('s1after').querySelector('details'); if (gd) gd.open = true;
+  };
+  /* Show testable material and fill in all data: highlights, open dropdowns, events, answers, review questions */
+  function modelTaps() {
+    const out = { L: { ic: [], to: [] }, R: { ic: [], to: [] } };
+    for (const s of ['L', 'R']) {
+      const ic = S.ev[s].ic.map(Math.round), to = S.ev[s].to.map(Math.round), k = ic.length >= 7 ? 1 : 0;
+      for (let i = k; i < ic.length && out[s].ic.length < 5; i++) {
+        const x = to.find(f => f > ic[i] && (i + 1 >= ic.length || f < ic[i + 1])); if (x === undefined) continue;
+        out[s].ic.push(ic[i]); out[s].to.push(x);
+      }
+    }
+    return out;
+  }
+  if (typeof document !== 'undefined') $('showtest').onclick = async () => {
+    const note = $('showtestnote'), btn = $('showtest');
+    if (document.body.classList.contains('showtest')) { document.body.classList.remove('showtest'); btn.textContent = 'Show testable material and fill in all data'; note.textContent = ''; return; }
+    document.body.classList.add('showtest'); btn.textContent = 'Hide testable material'; let msg = 'The testable material is highlighted and every dropdown is open.';
+    if (!S.n) { note.textContent = 'Choose a video first. ' + msg; return; }
+    if (!S.pose && S.poseUrl) { note.textContent = 'Loading the markerless model results…'; try { loadPoseObj(await (await fetch(S.poseUrl)).json()); S.preloaded = true; S.cancel = true; $('s4status').textContent = 'Markerless model results for this course video loaded (' + S.pose.n + ' frames).'; } catch (e) { /* handled below */ } }
+    recompute();
+    if (S.ev) {
+      const tp = modelTaps();
+      if (tp.L.ic.length >= 5 && tp.R.ic.length >= 5) {
+        S.taps = tp; updateTapLabels(); renderAll();
+        const e = stepEvents('R');
+        if (e.length > 2 && e[1].to !== null) { $('pr-st').value = (e[1].to - e[1].ic).toFixed(3); $('pr-sw').value = (e[2].ic - e[1].to).toFixed(3); $('pr-check').click(); }
+        msg += ' The contacts and toe-offs, the stance and swing answers, and the markerless results are filled in.';
+      } else msg += ' The model did not find 5 contacts for each foot, so the contacts and toe-offs were not filled in.';
+    } else msg += ' To fill in the contacts, toe-offs and results, press this button again after the markerless model has run (section 4).';
+    document.querySelectorAll('.q').forEach(q => { const b = q.querySelector('.opt[data-i="' + q._ans + '"]'); if (b && !b.classList.contains('good')) b.onclick(); });
+    renderAll(); drawAll(); document.querySelectorAll("details").forEach(d => { d.open = true; }); S.o4.sum = S.o4.cmp = true;
+    note.textContent = msg;
   };
   function speedMs() { const v = parseFloat($('speed').value); if (!Number.isFinite(v) || v <= 0) return null; const u = $('speedunit').value; return u === 'kmh' ? v / 3.6 : u === 'mph' ? v * 0.44704 : v; }
   function renderS2() {
@@ -982,11 +1029,11 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
   function renderSAex() {
     const d = $('saex'), k = S.clipSpeed, A = ASYM[k]; d.classList.toggle('hide', !A); if (!A) return;
     const wasOpen = d.open;
-    $('saexbody').innerHTML = '<p class="small">Note: this example only appears for the course videos.</p><p>The case example in the course videos has a Trendelenburg gait pattern, secondary to congenital hip dysplasia in the left hip. In this case the person also has a leg length discrepancy (shorter on the left leg) and early onset hip osteoarthritis. In the ' + k + ' mph video, the step time (about ' + (k === 3 ? '0.63' : k === 4 ? '0.53' : '0.46') + ' s) and stride time are the same for both legs, but the legs behave differently in other ways:</p>' +
+    $('saexbody').innerHTML = '<p class="small">Note: this example only appears for the course videos.</p><p>The case example in the course videos has a <mark class="test">Trendelenburg</mark> gait pattern, secondary to congenital hip dysplasia in the left hip. In this case the person also has a leg length discrepancy (shorter on the left leg) and early onset hip osteoarthritis. In the ' + k + ' mph video, the step time (about ' + (k === 3 ? '0.63' : k === 4 ? '0.53' : '0.46') + ' s) and stride time are the same for both legs, but the legs behave differently in other ways:</p>' +
       '<p class="caption">Table 8. Approximate left and right values for the ' + k + ' mph course video, from the markerless model. Step lengths are scaled using a leg length of 0.853 m. Your values will differ slightly.</p>' + table(['Measure', 'Left', 'Right', 'Comparison'], A.rows.slice(0, 2).concat([['Step length, measured directly (m)', A.sl[0], A.sl[1], 'Longer step on the left']], A.rows.slice(2))) +
-      '<p>A shorter stance on the left, with less knee bend in swing' + (k > 3 ? ' and a knee that does not fully extend in stance' : '') + ', is consistent with a person protecting a painful hip, for example by shortening the time spent loading it.</p>' +
+      '<p><mark class="test">A shorter stance on the left, with less knee bend in swing' + (k > 3 ? ' and a knee that does not fully extend in stance' : '') + ', is consistent with a person protecting a painful hip, for example by shortening the time spent loading it.</mark></p>' +
       '<p>Additionally, the left step length is ' + A.step + ' longer than the right step length, which corresponds to the step that ends with left initial contact (the left foot landing in front of the right). This can only be shown from the directly measured step length, not the belt speed estimate.</p>' +
-      '<p><b>Trendelenburg gait.</b> Trendelenburg gait occurs when the hip abductor muscles cannot keep the pelvis level during single-leg stance, which can happen with hip dysplasia or osteoarthritis. The pelvis drops on the side of the swinging leg, and the trunk often leans over the stance leg to compensate. These movements happen mostly in the frontal plane, so they are hard to see from the side.</p>' +
+      '<p><mark class="test"><b>Trendelenburg gait.</b> Trendelenburg gait occurs when the hip abductor muscles cannot keep the pelvis level during single-leg stance, which can happen with hip dysplasia or osteoarthritis.</mark> The pelvis drops on the side of the swinging leg, and the trunk often leans over the stance leg to compensate. These movements happen mostly in the frontal plane, so they are hard to see from the side.</p>' +
       '<p><b>Other things we could look at.</b> From behind: the drop of the pelvis (hip drop) on the swinging side during single-leg stance, the sideways lean of the trunk, and step width. From the side: forward lean of the trunk and foot clearance during swing. In these videos the trunk leans forward more during left stance than right stance, and the left toe clears the belt higher during swing than the right toe. These differences are likely real. For example, a hip drop on the right side while standing on the left leg would lower the right toe and reduce its clearance, which is the pattern we see. Because the left leg is tracked less well, confirm them with a video from the other side or from behind.</p>';
     d.open = wasOpen;
   }
@@ -1022,7 +1069,7 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
     $('scrub').max = S.n - 1; $('scrub').value = 0; $('loaded').textContent = msg; showSections(); updateTapLabels(); resizeWrap(); recompute(); setupS4Src(); renderAll(); setFrame(0);
   }
   function loadVideo(url, fps, side, label, poseUrl, extra) {
-    resetFor(); S.label = label; S.clipSpeed = extra && extra.mph || null; S.poseUrl = poseUrl || null; const v = $('vid'); S.video = v; $('vidwrap').className = 'video'; S.fps = fps; S.side = side; if (extra && extra.speed) { $('speedunit').value = 'ms'; $('speed').value = extra.speed; } S.legM = extra && extra.legLength || null;
+    resetFor(); S.label = label; S.clipSpeed = extra && extra.mph || null; S.poseUrl = poseUrl || null; const v = $('vid'); S.video = v; S.primed = false; $('vidwrap').className = 'video'; S.fps = fps; S.side = side; if (extra && extra.speed) { $('speedunit').value = 'ms'; $('speed').value = extra.speed; } S.legM = extra && extra.legLength || null;
     return new Promise((res, rej) => {
       v.onloadedmetadata = async () => {
         S.n = Math.floor(v.duration * fps); const cv = $('cv'); cv.width = v.videoWidth; cv.height = v.videoHeight;
