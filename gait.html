@@ -283,7 +283,7 @@ section p+p{margin-top:10px}
       <summary><b>Explanation</b></summary>
       <p>We can use the markerless model to estimate joint angles. In every frame, the angle between two body segments is calculated from the landmarks: the hip angle is the angle of the thigh relative to the trunk, the knee angle is the angle of the thigh relative to the shank, and the ankle angle is the angle of the foot relative to the shank.</p>
       <p>A real benefit of markerless motion capture is that we can quickly measure many gait cycles. Each gait cycle has a slightly different duration, so to compare them we <b>time normalize</b> each one: its time is expressed as a percentage of the gait cycle duration, from 0% (initial contact) to 100% (the next initial contact of the same foot). For example, 50% is the instant halfway through that stride, whether the stride took 1.0 s or 1.3 s. The normalized strides can then be plotted on top of one another to show what each joint typically does during a stride, and how much it varies from stride to stride.</p>
-      <p>Use the buttons to choose a joint and compare the left and right legs. Press Play on the video and watch the dot move along the curves.</p>
+      <p>When the two legs overlap in the video, the model can briefly confuse them, which gives a false bump in the leg farther from the camera. In those frames the webpage ignores the far leg's knee, ankle, heel and toe positions and fills them in from the frames either side. Use the buttons to choose a joint and compare the left and right legs. Press Play on the video and watch the dot move along the curves.</p>
     </details>
     <div class="row"><span class="small">Joint</span><span class="seg" id="kjoint"><button data-j="hip">Hip</button><button data-j="knee">Knee</button><button data-j="ankle">Ankle</button></span><span class="small">Time axis</span><span class="seg" id="kmode"><button data-m="norm">Gait cycle (%)</button><button data-m="time">Time (s)</button></span></div>
     <canvas id="kL" class="plot" style="height:210px"></canvas>
@@ -412,9 +412,26 @@ const GaitCore = (function () {
     const o = 0.5 * (x[i - 1] - x[i + 1]) / d; return Math.abs(o) > 1 ? i : i + o;
   }
 
+  /* When the two legs overlap in a side view, the model can mistake the far leg's landmarks for the near leg's, which
+     gives a short false bump in the far leg. In those frames the far leg's knee, ankle, heel and toe are treated as
+     missing (and filled in from the frames either side). The far leg is the one the model is less sure about. */
+  function maskOccluded(raw, n, fps, stanceOf) {
+    const mv = k => mean(Array.from(raw[k].v)), vis = side => mv(LM[side + 'KNEE']) + mv(LM[side + 'ANK']) + mv(LM[side + 'HEEL']) + mv(LM[side + 'TOE']);
+    const far = vis('L') < vis('R') ? 'L' : 'R', near = far === 'L' ? 'R' : 'L', T = Array.from({ length: n }, (_, i) => Math.hypot(raw[LM[near + 'HIP']].x[i] - raw[LM[near + 'KNEE']].x[i], raw[LM[near + 'HIP']].y[i] - raw[LM[near + 'KNEE']].y[i])).filter(Number.isFinite);
+    if (T.length < 10) return;
+    const delta = 0.25 * median(T), fk = raw[LM[far + 'KNEE']], fa = raw[LM[far + 'ANK']], nk = raw[LM[near + 'KNEE']], na = raw[LM[near + 'ANK']], flag = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const close = Math.abs(fk.x[i] - nk.x[i]) < delta || Math.abs(fa.x[i] - na.x[i]) < delta, unsure = Math.min(fk.v[i], fa.v[i]) < 0.75;
+      if (close && unsure && stanceOf(far, i)) flag[i] = 1;
+    }
+    const pad = Math.max(2, Math.round(0.02 * fps)), m2 = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (flag[i]) for (let j = Math.max(0, i - pad); j <= Math.min(n - 1, i + pad); j++) m2[j] = 1;
+    for (const k of ['KNEE', 'ANK', 'HEEL', 'TOE']) { const r = raw[LM[far + k]]; for (let i = 0; i < n; i++) if (m2[i]) { r.x[i] = NaN; r.y[i] = NaN; } }
+  }
+
   function prepare(pose, opts) {
-    opts = Object.assign({ fc: 10, visMin: 0.3 }, opts || {});
-    const { n, fps, w, h, data } = pose, s = {};
+    opts = Object.assign({ fc: 10, visMin: 0.3, occl: true }, opts || {});
+    const { n, fps, w, h, data } = pose, s = {}, raw = {};
     for (const idx of NEEDED) {
       const x = new Float64Array(n), y = new Float64Array(n), v = new Float64Array(n);
       for (let i = 0; i < n; i++) {
@@ -422,8 +439,15 @@ const GaitCore = (function () {
         const ok = v[i] >= opts.visMin;
         x[i] = ok ? data[o] * w : NaN; y[i] = ok ? data[o + 1] * h : NaN;
       }
-      s[idx] = { x: lowpass(interpNaN(x), fps, opts.fc), y: lowpass(interpNaN(y), fps, opts.fc), v };
+      raw[idx] = { x, y, v };
     }
+    if (opts.occl) {
+      /* only the far foot's stance matters: in swing the leg moves quickly and its real knee peak must be kept */
+      const P0 = prepare(pose, Object.assign({}, opts, { occl: false })), e0 = detectEvents(P0, { promFrac: 0.3 });
+      const stanceOf = (side, i) => { const ic = e0[side].ic, to = e0[side].to; for (const a of ic) { const b = to.find(t => t > a); if (b !== undefined && i >= a - 2 && i <= b + 2) return true; } return false; };
+      maskOccluded(raw, n, fps, stanceOf);
+    }
+    for (const idx of NEEDED) { const r = raw[idx]; s[idx] = { x: lowpass(interpNaN(r.x), fps, opts.fc), y: lowpass(interpNaN(r.y), fps, opts.fc), v: r.v }; }
     const P = { n, fps, s, opts };
     const dirs = [];
     for (let i = 0; i < n; i++) { dirs.push(s[LM.LTOE].x[i] - s[LM.LHEEL].x[i]); dirs.push(s[LM.RTOE].x[i] - s[LM.RHEEL].x[i]); }
@@ -951,9 +975,9 @@ if (typeof module !== 'undefined') module.exports = GaitCore;
   }
   function kmean(side, j, ph, ext) { const st = kinStats(side, j); if (!st || !st[ph][ext].length) return null; return G.mean(st[ph][ext]); }
   const ASYM = {
-    3: { rows: [['Stance (% of cycle)', '67.6', '70.4', 'Shorter stance on the left'], ['Swing (% of cycle)', '32.4', '29.6', 'Longer swing on the left'], ['Peak knee flexion in swing (°)', '57', '64', 'Less knee bend on the left'], ['Peak ankle dorsiflexion in stance (°)', '21', '16', 'More dorsiflexion on the left'], ['Minimum ankle angle in stance, peak plantarflexion (°)', '−15', '−24', 'Less push-off on the left (3 mph)'], ['Peak hip extension in stance (°)', '−11', '−13', 'Slightly less on the left']], step: 'about 14%', sl: ['0.75', '0.66'] },
-    4: { rows: [['Stance (% of cycle)', '64.4', '66.5', 'Shorter stance on the left'], ['Swing (% of cycle)', '35.6', '33.5', 'Longer swing on the left'], ['Peak knee flexion in swing (°)', '58', '64', 'Less knee bend on the left'], ['Minimum knee angle in stance (°)', '3', '−3', 'Left knee does not fully extend'], ['Peak ankle dorsiflexion in stance (°)', '21', '17', 'More dorsiflexion on the left']], step: 'about 9%', sl: ['0.83', '0.76'] },
-    5: { rows: [['Stance (% of cycle)', '63.6', '64.8', 'Slightly shorter stance on the left'], ['Swing (% of cycle)', '36.4', '35.2', 'Slightly longer swing on the left'], ['Peak knee flexion in swing (°)', '60', '67', 'Less knee bend on the left'], ['Minimum knee angle in stance (°)', '6', '−1', 'Left knee does not fully extend'], ['Peak ankle dorsiflexion in stance (°)', '21', '14', 'More dorsiflexion on the left']], step: 'about 7%', sl: ['0.87', '0.81'] }
+    3: { rows: [['Stance (% of cycle)', '67.5', '70.4', 'Shorter stance on the left'], ['Swing (% of cycle)', '32.5', '29.6', 'Longer swing on the left'], ['Peak knee flexion in swing (°)', '57.2', '63.7', 'Less knee bend on the left'], ['Peak ankle dorsiflexion in stance (°)', '21.4', '16.5', 'More dorsiflexion on the left'], ['Minimum ankle angle in stance, peak plantarflexion (°)', '−15.4', '−23.6', 'Less push-off on the left (3 mph)'], ['Peak hip extension in stance (°)', '−11.3', '−13.3', 'Slightly less on the left']], step: 'about 14%', sl: ['0.75', '0.66'] },
+    4: { rows: [['Stance (% of cycle)', '64.4', '66.6', 'Shorter stance on the left'], ['Swing (% of cycle)', '35.6', '33.4', 'Longer swing on the left'], ['Peak knee flexion in swing (°)', '58.3', '64.2', 'Less knee bend on the left'], ['Minimum knee angle in stance (°)', '2.6', '−2.9', 'Left knee does not fully extend'], ['Peak ankle dorsiflexion in stance (°)', '20.8', '16.6', 'More dorsiflexion on the left']], step: 'about 9%', sl: ['0.83', '0.76'] },
+    5: { rows: [['Stance (% of cycle)', '63.5', '64.8', 'Slightly shorter stance on the left'], ['Swing (% of cycle)', '36.5', '35.2', 'Slightly longer swing on the left'], ['Peak knee flexion in swing (°)', '59.9', '66.6', 'Less knee bend on the left'], ['Minimum knee angle in stance (°)', '6.3', '−1.1', 'Left knee does not fully extend'], ['Peak ankle dorsiflexion in stance (°)', '20.8', '14.0', 'More dorsiflexion on the left']], step: 'about 7%', sl: ['0.87', '0.81'] }
   };
   function renderSAex() {
     const d = $('saex'), k = S.clipSpeed, A = ASYM[k]; d.classList.toggle('hide', !A); if (!A) return;
